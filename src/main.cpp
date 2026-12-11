@@ -12,9 +12,9 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
+#include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
-#include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QUrl>
 
@@ -25,7 +25,8 @@ int main(int argc, char *argv[])
     // The desktop client message pattern, so the viewer can also open its own logs.
     qSetMessagePattern(u"%{time yyyy-MM-dd hh:mm:ss:zzz} [ %{type} %{category} %{file}:%{line} ]%{if-debug}\t[ %{function} ]%{endif}:\t%{message}"_s);
 
-    QGuiApplication app(argc, argv);
+    // A QApplication, not a QGuiApplication: the KDE platform theme only provides its native file dialogs to widget applications.
+    QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("desktopdebugarchiveviewer");
 
     KAboutData aboutData(u"desktopdebugarchiveviewer"_s,
