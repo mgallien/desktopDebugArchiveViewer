@@ -9,9 +9,9 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 
+#include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
-#include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QUrl>
 
@@ -19,7 +19,8 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
+    // A QApplication, not a QGuiApplication: the KDE platform theme only provides its native file dialogs to widget applications.
+    QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("desktopdebugarchiveviewer");
 
     KAboutData aboutData(u"desktopdebugarchiveviewer"_s,
