@@ -5,6 +5,7 @@
 
 #include "logdocument.h"
 #include "document_debug.h"
+#include "filter_debug.h"
 
 #include <QtConcurrentRun>
 
@@ -115,5 +116,6 @@ void LogDocument::updateText()
             ++_shownLines;
         }
     }
+    qCDebug(lcFilter) << "lines with severity" << _severityFilter << "and category" << _categoryFilter << ":" << _shownLines << "of" << totalLines();
     Q_EMIT textChanged();
 }

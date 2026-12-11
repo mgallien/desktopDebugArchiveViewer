@@ -33,6 +33,14 @@ ecm_qt_declare_logging_category(debugarchiveviewer_logging
     DESCRIPTION "Debug archive viewer: loading a log file for display"
     EXPORT DEBUGARCHIVEVIEWER
 )
+ecm_qt_declare_logging_category(debugarchiveviewer_logging
+    HEADER filter_debug.h
+    IDENTIFIER lcFilter
+    CATEGORY_NAME nextcloud.debugarchiveviewer.filter
+    DEFAULT_SEVERITY Info
+    DESCRIPTION "Debug archive viewer: filtering files and lines by severity and category"
+    EXPORT DEBUGARCHIVEVIEWER
+)
 target_include_directories(debugarchiveviewer_logging PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(debugarchiveviewer_logging PUBLIC Qt6::Core)
 
