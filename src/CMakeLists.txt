@@ -8,9 +8,10 @@ qt_add_qml_module(desktopdebugarchiveviewer
         qml/Main.qml
         qml/FileListPage.qml
         qml/LogFileDelegate.qml
-        qml/SeverityLabel.qml
+        qml/LogPage.qml
         qml/SeverityComboBox.qml
         qml/CategoryComboBox.qml
+        qml/SeverityLabel.qml
     SOURCES
         severity.h
         logparser.cpp logparser.h

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -14,6 +16,7 @@ Kirigami.ScrollablePage {
     required property LogFileFilterModel filteredFiles
 
     signal openFolderRequested()
+    signal fileSelected(string path, string fileName)
 
     title: i18nc("@title", "Log Files")
 
@@ -53,7 +56,11 @@ Kirigami.ScrollablePage {
         id: fileList
 
         model: page.filteredFiles
-        delegate: LogFileDelegate {}
+        delegate: LogFileDelegate {
+            id: fileDelegate
+
+            onClicked: page.fileSelected(fileDelegate.absolutePath, fileDelegate.fileName)
+        }
 
         Kirigami.PlaceholderMessage {
             anchors.centerIn: parent

@@ -26,7 +26,7 @@ jobs:
             cmake ninja-build g++ extra-cmake-modules \
             qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
             libkf6archive-dev libkf6coreaddons-dev libkf6i18n-dev \
-            qml6-module-org-kde-kirigami qml6-module-qtquick-dialogs
+            qml6-module-org-kde-kirigami qml6-module-org-kde-syntaxhighlighting qml6-module-qtquick-dialogs
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

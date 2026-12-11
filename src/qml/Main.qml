@@ -11,6 +11,17 @@ Kirigami.ApplicationWindow {
 
     property url rootFolder
 
+    function openFile(path: string, fileName: string) {
+        if (pageStack.depth < 2) {
+            pageStack.push(logPage);
+        }
+        logPage.title = fileName;
+        logPage.document.severityFilter = filteredFiles.severityFilter;
+        logPage.document.categoryFilter = filteredFiles.categoryFilter;
+        logPage.document.path = path;
+        pageStack.currentIndex = 1;
+    }
+
     title: i18nc("@title:window", "Debug Archive Viewer")
 
     LogFileListModel {
@@ -25,6 +36,12 @@ Kirigami.ApplicationWindow {
         sourceModel: files
     }
 
+    LogPage {
+        id: logPage
+
+        visible: false
+    }
+
     FolderDialog {
         id: folderDialog
 
@@ -36,5 +53,6 @@ Kirigami.ApplicationWindow {
         filteredFiles: filteredFiles
 
         onOpenFolderRequested: folderDialog.open()
+        onFileSelected: (path, fileName) => root.openFile(path, fileName)
     }
 }

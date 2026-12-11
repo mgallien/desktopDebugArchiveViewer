@@ -32,6 +32,7 @@ if(BUILD_TESTING)
 endif()
 
 ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
+ecm_find_qmlmodule(org.kde.syntaxhighlighting REQUIRED)
 ecm_find_qmlmodule(QtQuick.Dialogs REQUIRED)
 
 qt_policy(SET QTP0001 NEW)

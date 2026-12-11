@@ -16,7 +16,7 @@ On Debian trixie or newer, install the dependencies with:
 sudo apt-get install cmake ninja-build g++ extra-cmake-modules \
   qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
   libkf6archive-dev libkf6coreaddons-dev libkf6i18n-dev \
-  qml6-module-org-kde-kirigami qml6-module-qtquick-dialogs
+  qml6-module-org-kde-kirigami qml6-module-org-kde-syntaxhighlighting qml6-module-qtquick-dialogs
 ```
 
 Then configure, build and run the tests:
