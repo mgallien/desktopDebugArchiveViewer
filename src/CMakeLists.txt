@@ -9,6 +9,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
     SOURCES
         severity.h
         logparser.cpp logparser.h
+        logfilelistmodel.cpp logfilelistmodel.h
 )
 
 target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
@@ -16,6 +17,7 @@ target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BIN
 target_link_libraries(desktopdebugarchiveviewer PRIVATE
     Qt6::Gui
     Qt6::Quick
+    Qt6::Concurrent
     KF6::Archive
     KF6::CoreAddons
     KF6::I18n
