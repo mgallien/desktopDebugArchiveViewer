@@ -6,6 +6,9 @@ qt_add_qml_module(desktopdebugarchiveviewer
     URI com.nextcloud.debugarchiveviewer
     QML_FILES
         qml/Main.qml
+        qml/FileListPage.qml
+        qml/LogFileDelegate.qml
+        qml/SeverityLabel.qml
     SOURCES
         severity.h
         logparser.cpp logparser.h
