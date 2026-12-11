@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Debug Archive Viewer
+Comment=Browse the log files of a Nextcloud desktop client debug archive
+Exec=desktopdebugarchiveviewer %f
+Icon=utilities-log-viewer
+Terminal=false
+Categories=Qt;KDE;Development;
