@@ -1,8 +1,11 @@
 /*
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2018 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2012 ownCloud GmbH
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+#include "app_debug.h"
 #include "debugarchiveviewer-version.h"
 
 #include <KAboutData>
@@ -19,6 +22,9 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char *argv[])
 {
+    // The desktop client message pattern, so the viewer can also open its own logs.
+    qSetMessagePattern(u"%{time yyyy-MM-dd hh:mm:ss:zzz} [ %{type} %{category} %{file}:%{line} ]%{if-debug}\t[ %{function} ]%{endif}:\t%{message}"_s);
+
     QGuiApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("desktopdebugarchiveviewer");
 
@@ -41,13 +47,18 @@ int main(int argc, char *argv[])
     parser.process(app);
     aboutData.processCommandLine(&parser);
 
+    qCInfo(lcApp) << aboutData.displayName() << aboutData.version();
+
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     if (const auto arguments = parser.positionalArguments(); !arguments.isEmpty()) {
-        engine.setInitialProperties({{u"rootFolder"_s, QUrl::fromLocalFile(QDir(arguments.first()).absolutePath())}});
+        const auto rootFolder = QUrl::fromLocalFile(QDir(arguments.first()).absolutePath());
+        qCInfo(lcApp) << "opening" << rootFolder.toLocalFile();
+        engine.setInitialProperties({{u"rootFolder"_s, rootFolder}});
     }
     engine.loadFromModule("com.nextcloud.debugarchiveviewer", "Main");
     if (engine.rootObjects().isEmpty()) {
+        qCCritical(lcApp) << "cannot load the user interface";
         return 1;
     }
 
