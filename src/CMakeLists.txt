@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+add_executable(desktopdebugarchiveviewer main.cpp)
+
+qt_add_qml_module(desktopdebugarchiveviewer
+    URI com.nextcloud.debugarchiveviewer
+    QML_FILES
+        qml/Main.qml
+)
+
+target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+
+target_link_libraries(desktopdebugarchiveviewer PRIVATE
+    Qt6::Gui
+    Qt6::Quick
+    KF6::CoreAddons
+    KF6::I18n
+    KF6::I18nQml
+)
+
+install(TARGETS desktopdebugarchiveviewer ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
