@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2022 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Clang Format
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Lint
+    if: ${{ github.event.action != 'closed' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install clang-format
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends clang-format-22
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check formatting
+        run: find src autotests -name '*.cpp' -o -name '*.h' | xargs clang-format-22 --dry-run --Werror
