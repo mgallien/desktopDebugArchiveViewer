@@ -6,6 +6,14 @@
 
 A small tool to analyze a debug archive created by the [Nextcloud desktop client](https://github.com/nextcloud/desktop).
 
+Open the folder where a debug archive was extracted to:
+
+- list its log files, with the highest severity found in each of them,
+- show only the files containing lines of a given severity, of a given category, or both on the same line,
+- read a log file with syntax highlighting, filtered by severity and category.
+
+Log files compressed with gzip (`.gz`) are decompressed on the fly.
+
 ## Building
 
 Only Linux with GCC is supported. The minimum versions are Qt 6.8 and KDE Frameworks 6.13.
