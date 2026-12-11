@@ -4,6 +4,7 @@
  */
 
 #include "logdocument.h"
+#include "document_debug.h"
 
 #include <QtConcurrentRun>
 
@@ -26,6 +27,8 @@ void LogDocument::setPath(const QString &path)
     _path = path;
     Q_EMIT pathChanged();
 
+    qCDebug(lcDocument) << "loading" << _path;
+    _loadTimer.start();
     _loadWatcher.setFuture(QtConcurrent::run(&LogParser::parse, _path));
     if (!_loading) {
         _loading = true;
@@ -91,6 +94,7 @@ int LogDocument::totalLines() const
 void LogDocument::onLoaded()
 {
     _log = _loadWatcher.result();
+    qCInfo(lcDocument) << "loaded" << _path << _log.lines.size() << "lines in" << _loadTimer.elapsed() << "ms";
     Q_EMIT categoriesChanged();
     updateText();
     _loading = false;

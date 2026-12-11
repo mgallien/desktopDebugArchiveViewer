@@ -7,6 +7,7 @@
 
 #include "logparser.h"
 
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
@@ -64,5 +65,6 @@ private:
     QString _text;
     int _shownLines = 0;
     bool _loading = false;
+    QElapsedTimer _loadTimer;
     QFutureWatcher<LogParser::ParsedLog> _loadWatcher;
 };
