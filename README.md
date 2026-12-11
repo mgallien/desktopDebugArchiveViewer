@@ -1,0 +1,37 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+  - SPDX-License-Identifier: GPL-2.0-or-later
+-->
+# Desktop debug archive viewer
+
+A small tool to analyze a debug archive created by the [Nextcloud desktop client](https://github.com/nextcloud/desktop).
+
+## Building
+
+Only Linux with GCC is supported. The minimum versions are Qt 6.8 and KDE Frameworks 6.13.
+
+On Debian trixie or newer, install the dependencies with:
+
+```sh
+sudo apt-get install cmake ninja-build g++ extra-cmake-modules \
+  qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+  libkf6coreaddons-dev libkf6i18n-dev qml6-module-org-kde-kirigami
+```
+
+Then configure, build and run the tests:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+```
+
+## Running
+
+```sh
+build/bin/desktopdebugarchiveviewer
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
