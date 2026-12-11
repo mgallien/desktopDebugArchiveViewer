@@ -8,6 +8,7 @@
 #include "logparser.h"
 
 #include <QAbstractListModel>
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
@@ -69,5 +70,6 @@ private:
     QList<LogFile> _files;
     QStringList _categories;
     bool _scanning = false;
+    QElapsedTimer _scanTimer;
     QFutureWatcher<LogParser::CategorySeverities> _scanWatcher;
 };

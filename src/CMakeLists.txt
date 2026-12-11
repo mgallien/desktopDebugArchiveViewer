@@ -17,6 +17,14 @@ ecm_qt_declare_logging_category(debugarchiveviewer_logging
     DESCRIPTION "Debug archive viewer: application startup"
     EXPORT DEBUGARCHIVEVIEWER
 )
+ecm_qt_declare_logging_category(debugarchiveviewer_logging
+    HEADER scan_debug.h
+    IDENTIFIER lcScan
+    CATEGORY_NAME nextcloud.debugarchiveviewer.scan
+    DEFAULT_SEVERITY Info
+    DESCRIPTION "Debug archive viewer: listing and scanning the log files of a folder"
+    EXPORT DEBUGARCHIVEVIEWER
+)
 target_include_directories(debugarchiveviewer_logging PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(debugarchiveviewer_logging PUBLIC Qt6::Core)
 
