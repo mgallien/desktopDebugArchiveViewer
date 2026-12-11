@@ -10,6 +10,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
         severity.h
         logparser.cpp logparser.h
         logfilelistmodel.cpp logfilelistmodel.h
+        logfilefiltermodel.cpp logfilefiltermodel.h
 )
 
 target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
