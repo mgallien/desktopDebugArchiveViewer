@@ -19,6 +19,12 @@ Kirigami.ApplicationWindow {
         rootFolder: root.rootFolder
     }
 
+    LogFileFilterModel {
+        id: filteredFiles
+
+        sourceModel: files
+    }
+
     FolderDialog {
         id: folderDialog
 
@@ -27,6 +33,7 @@ Kirigami.ApplicationWindow {
 
     pageStack.initialPage: FileListPage {
         files: files
+        filteredFiles: filteredFiles
 
         onOpenFolderRequested: folderDialog.open()
     }

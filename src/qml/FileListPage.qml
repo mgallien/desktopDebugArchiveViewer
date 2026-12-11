@@ -11,6 +11,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property LogFileListModel files
+    required property LogFileFilterModel filteredFiles
 
     signal openFolderRequested()
 
@@ -28,8 +29,16 @@ Kirigami.ScrollablePage {
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            Item {
+            SeverityComboBox {
+                severity: page.filteredFiles.severityFilter
+                onSeveritySelected: selected => page.filteredFiles.severityFilter = selected
+            }
+
+            CategoryComboBox {
                 Layout.fillWidth: true
+                categories: page.files.categories
+                category: page.filteredFiles.categoryFilter
+                onCategorySelected: selected => page.filteredFiles.categoryFilter = selected
             }
 
             QQC2.BusyIndicator {
@@ -43,7 +52,7 @@ Kirigami.ScrollablePage {
     ListView {
         id: fileList
 
-        model: page.files
+        model: page.filteredFiles
         delegate: LogFileDelegate {}
 
         Kirigami.PlaceholderMessage {
