@@ -6,6 +6,9 @@ qt_add_qml_module(desktopdebugarchiveviewer
     URI com.nextcloud.debugarchiveviewer
     QML_FILES
         qml/Main.qml
+    SOURCES
+        severity.h
+        logparser.cpp logparser.h
 )
 
 target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
@@ -13,6 +16,7 @@ target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BIN
 target_link_libraries(desktopdebugarchiveviewer PRIVATE
     Qt6::Gui
     Qt6::Quick
+    KF6::Archive
     KF6::CoreAddons
     KF6::I18n
     KF6::I18nQml

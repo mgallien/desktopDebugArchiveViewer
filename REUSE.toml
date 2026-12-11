@@ -3,3 +3,9 @@
 version = 1
 SPDX-PackageName = "desktopDebugArchiveViewer"
 SPDX-PackageSupplier = "Nextcloud <info@nextcloud.com>"
+
+[[annotations]]
+path = ["autotests/data/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Nextcloud GmbH and Nextcloud contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"

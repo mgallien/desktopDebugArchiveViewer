@@ -1,0 +1,5 @@
+2026-12-11 10:00:00:000 [ info nextcloud.gui.application application.cpp:120 ]:	Nextcloud version 33.0.0
+2026-12-11 10:00:00:150 [ debug nextcloud.sync.engine syncengine.cpp:640 ]	[ OCC::SyncEngine::startSync ]:	Sync started
+2026-12-11 10:00:01:000 [ warning nextcloud.sync.networkjob abstractnetworkjob.cpp:229 ]:	Network job timed out
+details of the timeout
+2026-12-11 10:00:02:000 [ critical nextcloud.sync.database syncjournaldb.cpp:450 ]:	Database is corrupt
