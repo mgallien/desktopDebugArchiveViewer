@@ -19,6 +19,11 @@ ecm_add_test(tst_logfilefiltermodel.cpp ${SRC}/severity.h ${SRC}/logparser.cpp $
     LINK_LIBRARIES Qt6::Test Qt6::Qml Qt6::Concurrent KF6::Archive
 )
 
-foreach(test tst_logparser tst_logfilelistmodel tst_logfilefiltermodel)
+ecm_add_test(tst_logdocument.cpp ${SRC}/severity.h ${SRC}/logparser.cpp ${SRC}/logdocument.cpp
+    TEST_NAME tst_logdocument
+    LINK_LIBRARIES Qt6::Test Qt6::Qml Qt6::Concurrent KF6::Archive
+)
+
+foreach(test tst_logparser tst_logfilelistmodel tst_logfilefiltermodel tst_logdocument)
     target_include_directories(${test} PRIVATE ${SRC})
 endforeach()
