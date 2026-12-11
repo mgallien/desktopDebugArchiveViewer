@@ -6,6 +6,7 @@
 #include "logparser.h"
 #include "testlogs.h"
 
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -99,6 +100,7 @@ private Q_SLOTS:
 
     void missingFileGivesEmptyResult()
     {
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"^cannot open .*missing\\.log"_s));
         const auto log = LogParser::parse(_dir.filePath(u"missing.log"_s));
 
         QVERIFY(log.text.isEmpty());

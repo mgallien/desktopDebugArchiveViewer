@@ -4,17 +4,14 @@
  */
 
 #include "logparser.h"
+#include "logparser_debug.h"
 
 #include <KCompressionDevice>
-
-#include <QLoggingCategory>
 
 #include <array>
 #include <optional>
 
 using namespace Qt::StringLiterals;
-
-Q_LOGGING_CATEGORY(lcLogParser, "nextcloud.debugarchiveviewer.logparser", QtInfoMsg)
 
 namespace
 {
@@ -110,5 +107,6 @@ LogParser::ParsedLog LogParser::parse(const QString &path)
 
     result.categories = result.categorySeverities.keys();
     result.categories.sort();
+    qCDebug(lcLogParser) << "parsed" << path << result.lines.size() << "lines," << result.categories.size() << "categories";
     return result;
 }

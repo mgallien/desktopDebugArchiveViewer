@@ -18,6 +18,7 @@ include(KDEGitCommitHooks)
 include(ECMSetupVersion)
 include(ECMDeprecationSettings)
 include(ECMFindQmlModule)
+include(ECMQtDeclareLoggingCategory)
 include(FeatureSummary)
 
 ecm_setup_version(${PROJECT_VERSION}
