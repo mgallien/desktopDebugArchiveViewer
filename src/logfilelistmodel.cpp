@@ -4,6 +4,7 @@
  */
 
 #include "logfilelistmodel.h"
+#include "scan_debug.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -83,9 +84,15 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
     _rootFolder = rootFolder;
     Q_EMIT rootFolderChanged();
 
+    if (_scanning) {
+        qCDebug(lcScan) << "cancelling the scan of the previous folder";
+    }
     _scanWatcher.cancel();
 
     const auto root = QDir(_rootFolder.toLocalFile());
+    if (!root.exists()) {
+        qCWarning(lcScan) << "folder does not exist" << root.path();
+    }
     QList<LogFile> files;
     QStringList paths;
     QDirIterator it(root.path(), {u"*.log"_s, u"*.log.*"_s, u"*.gz"_s}, QDir::Files, QDirIterator::Subdirectories);
@@ -107,6 +114,8 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
         Q_EMIT categoriesChanged();
     }
 
+    qCInfo(lcScan) << "found" << paths.size() << "log files in" << root.path();
+    _scanTimer.start();
     _scanWatcher.setFuture(QtConcurrent::mapped(paths, scanFile));
     if (!_scanning) {
         _scanning = true;
@@ -146,6 +155,7 @@ void LogFileListModel::onScanFinished()
     }
     _categories = categories.values();
     _categories.sort();
+    qCInfo(lcScan) << "scanned" << _files.size() << "files in" << _scanTimer.elapsed() << "ms," << _categories.size() << "categories";
     Q_EMIT categoriesChanged();
     _scanning = false;
     Q_EMIT scanningChanged();

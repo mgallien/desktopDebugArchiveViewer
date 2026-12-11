@@ -4,6 +4,7 @@
  */
 
 #include "logfilefiltermodel.h"
+#include "filter_debug.h"
 
 #include "logfilelistmodel.h"
 
@@ -55,6 +56,8 @@ void LogFileFilterModel::finishFilterChange()
 #else
     invalidateRowsFilter();
 #endif
+    qCDebug(lcFilter) << "files with severity" << _severityFilter << "and category" << _categoryFilter << ":" << rowCount() << "of"
+                      << (sourceModel() ? sourceModel()->rowCount() : 0);
 }
 
 bool LogFileFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
