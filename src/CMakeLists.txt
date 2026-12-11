@@ -23,7 +23,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
 target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 target_link_libraries(desktopdebugarchiveviewer PRIVATE
-    Qt6::Gui
+    Qt6::Widgets
     Qt6::Quick
     Qt6::Concurrent
     KF6::Archive
