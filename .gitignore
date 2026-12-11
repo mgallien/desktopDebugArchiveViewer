@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2021 Nextcloud GmbH and Nextcloud contributors
+# SPDX-FileCopyrightText: 2011 ownCloud GmbH
+# SPDX-License-Identifier: GPL-2.0-or-later
+*build*/
+CMakeLists.txt.user*
+*~
+*.autosave
+*.kate-swp
+*.kdev4
+*.swp
+*.swo
+.idea
+
+## Ignore Visual Studio Code config & environment files
+
+.vs/
+.vscode/
+
+compile_commands.json
+
+# macOS specific
+**/.DS_Store
