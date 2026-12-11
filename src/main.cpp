@@ -10,8 +10,10 @@
 #include <KLocalizedString>
 
 #include <QCommandLineParser>
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QUrl>
 
 using namespace Qt::StringLiterals;
 
@@ -35,11 +37,15 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     aboutData.setupCommandLine(&parser);
+    parser.addPositionalArgument(u"folder"_s, i18nc("@info:shell", "Folder where a debug archive was extracted"));
     parser.process(app);
     aboutData.processCommandLine(&parser);
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
+    if (const auto arguments = parser.positionalArguments(); !arguments.isEmpty()) {
+        engine.setInitialProperties({{u"rootFolder"_s, QUrl::fromLocalFile(QDir(arguments.first()).absolutePath())}});
+    }
     engine.loadFromModule("com.nextcloud.debugarchiveviewer", "Main");
     if (engine.rootObjects().isEmpty()) {
         return 1;

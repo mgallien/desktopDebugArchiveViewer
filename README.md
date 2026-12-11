@@ -30,8 +30,10 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ## Running
 
 ```sh
-build/bin/desktopdebugarchiveviewer
+build/bin/desktopdebugarchiveviewer [folder]
 ```
+
+Without a folder argument, use the "Open Folder…" action.
 
 ## Contributing
 
