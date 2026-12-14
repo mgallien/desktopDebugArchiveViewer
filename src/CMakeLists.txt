@@ -75,6 +75,7 @@ target_include_directories(desktopdebugarchiveviewer PRIVATE ${CMAKE_CURRENT_BIN
 target_link_libraries(desktopdebugarchiveviewer PRIVATE
     debugarchiveviewer_logging
     Qt6::Gui
+    Qt6::Widgets
     Qt6::Quick
     Qt6::Concurrent
     KF6::Archive
