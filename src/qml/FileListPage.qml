@@ -58,6 +58,11 @@ Kirigami.ScrollablePage {
                     onValueSelected: selected => page.filteredFiles.syncResultFilter = selected
                 }
 
+                Kirigami.SearchField {
+                    placeholderText: i18nc("@info:placeholder", "File or folder name…")
+                    onAccepted: page.filteredFiles.fileNameFilter = text
+                }
+
                 QQC2.BusyIndicator {
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                     running: page.files.scanning

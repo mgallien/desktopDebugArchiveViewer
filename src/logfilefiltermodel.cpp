@@ -58,6 +58,22 @@ void LogFileFilterModel::setSyncResultFilter(const QString &syncResultFilter)
     Q_EMIT syncResultFilterChanged();
 }
 
+QString LogFileFilterModel::fileNameFilter() const
+{
+    return _fileNameFilter;
+}
+
+void LogFileFilterModel::setFileNameFilter(const QString &fileNameFilter)
+{
+    if (_fileNameFilter == fileNameFilter) {
+        return;
+    }
+    startFilterChange();
+    _fileNameFilter = fileNameFilter;
+    finishFilterChange();
+    Q_EMIT fileNameFilterChanged();
+}
+
 void LogFileFilterModel::startFilterChange()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
@@ -72,8 +88,8 @@ void LogFileFilterModel::finishFilterChange()
 #else
     invalidateRowsFilter();
 #endif
-    qCDebug(lcFilter) << "files with severity" << _severityFilter << ", category" << _categoryFilter << "and sync result" << _syncResultFilter << ":"
-                      << rowCount() << "of" << (sourceModel() ? sourceModel()->rowCount() : 0);
+    qCDebug(lcFilter) << "files with severity" << _severityFilter << ", category" << _categoryFilter << ", sync result" << _syncResultFilter << "and name"
+                      << _fileNameFilter << ":" << rowCount() << "of" << (sourceModel() ? sourceModel()->rowCount() : 0);
 }
 
 bool LogFileFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
@@ -81,6 +97,12 @@ bool LogFileFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sour
     const auto index = sourceModel()->index(sourceRow, 0, sourceParent);
     if (!_syncResultFilter.isEmpty() && index.data(LogFileListModel::SyncResultRole).toString() != _syncResultFilter) {
         return false;
+    }
+    if (!_fileNameFilter.isEmpty()) {
+        const auto files = qobject_cast<const LogFileListModel *>(sourceModel());
+        if (!files || !files->mentions(sourceRow, _fileNameFilter)) {
+            return false;
+        }
     }
 
     const auto categorySeverities = index.data(LogFileListModel::CategorySeveritiesRole).value<LogParser::CategorySeverities>();

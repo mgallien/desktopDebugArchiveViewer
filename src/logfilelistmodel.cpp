@@ -27,6 +27,9 @@ LogParser::ParsedLog scanFile(const QString &path)
     auto log = LogParser::parse(path);
     log.text.clear();
     log.lines = {};
+    for (auto &lines : log.mentionedFiles) {
+        lines = {};
+    }
     return log;
 }
 
@@ -156,6 +159,7 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
 
     beginResetModel();
     _files = files;
+    _filesMentioning.clear();
     endResetModel();
 
     if (!_categories.isEmpty()) {
@@ -191,12 +195,23 @@ QStringList LogFileListModel::syncResults() const
     return _syncResults;
 }
 
+bool LogFileListModel::mentions(int row, const QString &name) const
+{
+    const auto rows = _filesMentioning.constFind(name);
+    return rows != _filesMentioning.cend() && rows->testBit(row);
+}
+
 void LogFileListModel::onFileScanned(int row)
 {
     auto &file = _files[row];
     const auto log = _scanWatcher.resultAt(row);
     file.categorySeverities = log.categorySeverities;
     file.syncResult = log.syncResult;
+    for (auto name = log.mentionedFiles.keyBegin(); name != log.mentionedFiles.keyEnd(); ++name) {
+        auto &rows = _filesMentioning[*name];
+        rows.resize(_files.size());
+        rows.setBit(row);
+    }
     file.maxSeverity = Severity::highest(std::reduce(LogParser::executionPolicy,
                                                      file.categorySeverities.cbegin(),
                                                      file.categorySeverities.cend(),
@@ -224,4 +239,8 @@ void LogFileListModel::onScanFinished()
     Q_EMIT syncResultsChanged();
     _scanning = false;
     Q_EMIT scanningChanged();
+    if (auto results = _scanWatcher.future(); results.resultCount() > 0) {
+        // Taking the first result discards the others, whose names are in _filesMentioning now.
+        results.takeResult();
+    }
 }
