@@ -13,10 +13,10 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-const auto infoA = TestLogs::line("info", "a", "one");
-const auto warningB = TestLogs::line("warning", "b", "two");
+const auto infoA = TestLogs::line("info", "a", "Completed \"Documents/report.odt\"");
+const auto warningB = TestLogs::line("warning", "b", "Conflict on \"Photos/report.odt\"");
 const auto continuation = "  continuation of two\n"_ba;
-const auto warningA = TestLogs::line("warning", "a", "three");
+const auto warningA = TestLogs::line("warning", "a", "Removed \"Documents/old.odt\"");
 }
 
 class TestLogDocument : public QObject
@@ -45,19 +45,27 @@ private Q_SLOTS:
     {
         QTest::addColumn<Severity::Level>("severity");
         QTest::addColumn<QString>("category");
+        QTest::addColumn<QString>("fileName");
         QTest::addColumn<QByteArray>("expected");
         QTest::addColumn<int>("shownLines");
 
-        QTest::newRow("severity") << Severity::Warning << QString() << warningB + continuation + warningA << 3;
-        QTest::newRow("category") << Severity::None << u"a"_s << infoA + warningA << 2;
-        QTest::newRow("severity and category") << Severity::Warning << u"b"_s << warningB + continuation << 2;
-        QTest::newRow("unused severity") << Severity::Debug << QString() << QByteArray() << 0;
+        QTest::newRow("severity") << Severity::Warning << QString() << QString() << warningB + continuation + warningA << 3;
+        QTest::newRow("category") << Severity::None << u"a"_s << QString() << infoA + warningA << 2;
+        QTest::newRow("severity and category") << Severity::Warning << u"b"_s << QString() << warningB + continuation << 2;
+        QTest::newRow("unused severity") << Severity::Debug << QString() << QString() << QByteArray() << 0;
+        QTest::newRow("file name") << Severity::None << QString() << u"report.odt"_s << infoA + warningB << 2;
+        QTest::newRow("folder name") << Severity::None << QString() << u"Documents"_s << infoA + warningA << 2;
+        QTest::newRow("full path") << Severity::None << QString() << u"Documents/old.odt"_s << warningA << 1;
+        QTest::newRow("unknown name") << Severity::None << QString() << u"other.odt"_s << QByteArray() << 0;
+        QTest::newRow("file name and severity") << Severity::Warning << QString() << u"report.odt"_s << warningB << 1;
+        QTest::newRow("file name and category") << Severity::None << u"a"_s << u"Photos"_s << QByteArray() << 0;
     }
 
     void filtersLines()
     {
         QFETCH(Severity::Level, severity);
         QFETCH(QString, category);
+        QFETCH(QString, fileName);
         QFETCH(QByteArray, expected);
         QFETCH(int, shownLines);
 
@@ -65,6 +73,7 @@ private Q_SLOTS:
         load(document);
         document.setSeverityFilter(severity);
         document.setCategoryFilter(category);
+        document.setFileNameFilter(fileName);
 
         QCOMPARE(shownText(document), QString::fromUtf8(expected));
         QCOMPARE(document.shownLines(), shownLines);
@@ -78,6 +87,15 @@ private Q_SLOTS:
         load(document);
 
         QCOMPARE(shownText(document), QString::fromUtf8(infoA));
+    }
+
+    void appliesFileNameFilterSetBeforeLoading()
+    {
+        LogDocument document;
+        document.setFileNameFilter(u"Photos"_s);
+        load(document);
+
+        QCOMPARE(shownText(document), QString::fromUtf8(warningB));
     }
 
 private:

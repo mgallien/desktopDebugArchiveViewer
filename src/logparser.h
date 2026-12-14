@@ -22,10 +22,14 @@
 namespace LogParser
 {
 /// Execution policy of the standard algorithms processing log data.
-inline constexpr auto executionPolicy = std::execution::seq;
+inline constexpr auto executionPolicy = std::execution::par;
 
 /// The severities used by each category of a log file.
 using CategorySeverities = QHash<QString, Severity::Mask>;
+
+/// The sorted indices of the lines mentioning each name. A line mentions every quoted text
+/// it contains, as the client quotes paths, plus each ancestor folder and path segment of it.
+using MentionedFiles = QHash<QString, QList<qsizetype>>;
 
 struct Line {
     qsizetype offset = 0;
@@ -43,6 +47,7 @@ struct ParsedLog {
     QStringList categories;
     /// The last sync state of the file, such as "Success", or empty when the file has none.
     QString syncResult;
+    MentionedFiles mentionedFiles;
 };
 
 /// Returns an empty result when the file cannot be read.

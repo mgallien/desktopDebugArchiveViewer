@@ -28,7 +28,8 @@ private Q_SLOTS:
                                     + TestLogs::line("info", "b", "Sync state changed for folder  \"https://cloud.example.com/\" :  \"Success\"")));
         QVERIFY(TestLogs::write(_dir.path(),
                                 u"logs/20261211_0900_nextcloud.log.1.gz"_s,
-                                TestLogs::line("info", "a", "one") + TestLogs::line("critical", "c", "two")));
+                                TestLogs::line("info", "a", "one") + TestLogs::line("critical", "c", "two")
+                                    + TestLogs::line("info", "a", "Completed \"report.odt\"")));
         QVERIFY(TestLogs::write(_dir.path(), u"logs/sub/empty.log"_s, "no header\n"));
         QVERIFY(TestLogs::write(_dir.path(), u"nextcloud.cfg"_s, "[General]\n"));
     }
@@ -72,14 +73,48 @@ private Q_SLOTS:
         QCOMPARE(model.categories(), QStringList({u"a"_s, u"b"_s, u"c"_s}));
     }
 
+    void collectsSyncResultsOfAllFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(TestLogs::write(dir.path(), u"a.log"_s, TestLogs::syncState("Success")));
+        QVERIFY(TestLogs::write(dir.path(), u"b.log.gz"_s, TestLogs::syncState("Error")));
+        QVERIFY(TestLogs::write(dir.path(), u"c.log"_s, TestLogs::syncState("Success")));
+        QVERIFY(TestLogs::write(dir.path(), u"d.log"_s, TestLogs::line("info", "a", "one")));
+
+        LogFileListModel model;
+        scan(model, dir.path());
+
+        QCOMPARE(model.syncResults(), QStringList({u"Error"_s, u"Success"_s}));
+        QCOMPARE(column(model, LogFileListModel::SyncResultRole), QVariantList({u"Success"_s, u"Error"_s, u"Success"_s, QString()}));
+    }
+
+    void tellsWhichFilesMentionAName()
+    {
+        QTemporaryDir dir;
+        QVERIFY(TestLogs::write(dir.path(), u"a.log"_s, TestLogs::line("info", "a", "Completed \"Documents/report.odt\"")));
+        QVERIFY(TestLogs::write(dir.path(), u"b.log.gz"_s, TestLogs::line("info", "a", "Completed \"Photos/report.odt\"")));
+
+        LogFileListModel model;
+        scan(model, dir.path());
+
+        QVERIFY(model.mentions(0, u"Documents"_s));
+        QVERIFY(!model.mentions(1, u"Documents"_s));
+        QVERIFY(model.mentions(0, u"report.odt"_s));
+        QVERIFY(model.mentions(1, u"report.odt"_s));
+        QVERIFY(!model.mentions(0, u"other.odt"_s));
+    }
+
     void newRootFolderReplacesFiles()
     {
         LogFileListModel model;
         scan(model, _dir.path());
+        QVERIFY(model.mentions(0, u"report.odt"_s));
         scan(model, _dir.filePath(u"logs/sub"_s));
 
         QCOMPARE(column(model, LogFileListModel::RelativePathRole), QVariantList({u"empty.log"_s}));
         QVERIFY(model.categories().isEmpty());
+        QVERIFY(model.syncResults().isEmpty());
+        QVERIFY(!model.mentions(0, u"report.odt"_s));
     }
 
 private:

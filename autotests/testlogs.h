@@ -21,6 +21,12 @@ inline QByteArray line(const QByteArray &type, const QByteArray &category, const
     return "2026-12-11 10:00:00:000 [ " + type + ' ' + category + " file.cpp:42 ]:\t" + message + '\n';
 }
 
+/// A sync state line of the desktop client announcing @p state.
+inline QByteArray syncState(const QByteArray &state)
+{
+    return line("info", "nextcloud.gui.application", "Sync state changed for folder  \"https://cloud.example.com/\" :  \"" + state + '"');
+}
+
 /// Writes @p content below @p root, gzip-compressed when @p relativePath ends in ".gz".
 inline bool write(const QString &root, const QString &relativePath, const QByteArray &content)
 {

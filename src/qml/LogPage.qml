@@ -27,11 +27,27 @@ Kirigami.Page {
                 onSeveritySelected: selected => page.document.severityFilter = selected
             }
 
-            CategoryComboBox {
+            FilterComboBox {
                 Layout.fillWidth: true
-                categories: page.document.categories
-                category: page.document.categoryFilter
-                onCategorySelected: selected => page.document.categoryFilter = selected
+                values: page.document.categories
+                allText: i18nc("@item:inlistbox", "All categories")
+                value: page.document.categoryFilter
+                onValueSelected: selected => page.document.categoryFilter = selected
+            }
+
+            Kirigami.SearchField {
+                id: fileNameField
+
+                placeholderText: i18nc("@info:placeholder", "File or folder name…")
+                onAccepted: page.document.fileNameFilter = text
+
+                Connections {
+                    target: page.document
+
+                    function onFileNameFilterChanged() {
+                        fileNameField.text = page.document.fileNameFilter;
+                    }
+                }
             }
 
             QQC2.Label {

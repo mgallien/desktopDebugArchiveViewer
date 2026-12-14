@@ -43,11 +43,24 @@ Kirigami.ScrollablePage {
                     onSeveritySelected: selected => page.filteredFiles.severityFilter = selected
                 }
 
-                CategoryComboBox {
+                FilterComboBox {
                     Layout.fillWidth: true
-                    categories: page.files.categories
-                    category: page.filteredFiles.categoryFilter
-                    onCategorySelected: selected => page.filteredFiles.categoryFilter = selected
+                    values: page.files.categories
+                    allText: i18nc("@item:inlistbox", "All categories")
+                    value: page.filteredFiles.categoryFilter
+                    onValueSelected: selected => page.filteredFiles.categoryFilter = selected
+                }
+
+                FilterComboBox {
+                    values: page.files.syncResults
+                    allText: i18nc("@item:inlistbox", "All sync results")
+                    value: page.filteredFiles.syncResultFilter
+                    onValueSelected: selected => page.filteredFiles.syncResultFilter = selected
+                }
+
+                Kirigami.SearchField {
+                    placeholderText: i18nc("@info:placeholder", "File or folder name…")
+                    onAccepted: page.filteredFiles.fileNameFilter = text
                 }
 
                 QQC2.BusyIndicator {

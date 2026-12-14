@@ -79,6 +79,36 @@ QStringView lastSyncState(QStringView text)
     return QStringView(marker, std::find(marker, text.cend(), u'\n'));
 }
 
+/// Appends @p path, its ancestor folders and its path segments to @p names.
+void appendPathNames(QList<QStringView> &names, QStringView path)
+{
+    names.append(path);
+    for (auto slash = path.indexOf(u'/', 1); slash > 0; slash = path.indexOf(u'/', slash + 1)) {
+        names.append(path.first(slash));
+    }
+    for (const auto segment : path.tokenize(u'/', Qt::SkipEmptyParts)) {
+        names.append(segment);
+    }
+}
+
+/// The names mentioned by the quoted texts of @p line, possibly more than once.
+QList<QStringView> mentionedNames(QStringView line)
+{
+    QList<QStringView> names;
+    auto openingQuote = std::find(line.cbegin(), line.cend(), u'"');
+    while (openingQuote != line.cend()) {
+        const auto closingQuote = std::find(std::next(openingQuote), line.cend(), u'"');
+        if (closingQuote == line.cend()) {
+            break;
+        }
+        if (const auto quoted = QStringView(std::next(openingQuote), closingQuote); !quoted.isEmpty()) {
+            appendPathNames(names, quoted);
+        }
+        openingQuote = std::find(std::next(closingQuote), line.cend(), u'"');
+    }
+    return names;
+}
+
 /// The lines of @p text without their line ending.
 QList<QStringView> splitLines(QStringView text)
 {
@@ -134,10 +164,27 @@ LogParser::ParsedLog LogParser::parse(const QString &path)
         return current.severity == Severity::None ? Line{current.offset, current.length, previous.severity, previous.category} : current;
     });
 
+    QList<QList<QStringView>> lineNames(lineTexts.size());
+    std::transform(executionPolicy, lineTexts.cbegin(), lineTexts.cend(), lineNames.begin(), mentionedNames);
+    QHash<QStringView, QList<qsizetype>> linesOfName;
+    for (auto lineIndex = qsizetype(0); lineIndex < lineNames.size(); ++lineIndex) {
+        for (const auto name : lineNames.at(lineIndex)) {
+            auto &lines = linesOfName[name];
+            if (lines.isEmpty() || lines.constLast() != lineIndex) {
+                lines.append(lineIndex);
+            }
+        }
+    }
+    result.mentionedFiles.reserve(linesOfName.size());
+    for (auto name = linesOfName.cbegin(); name != linesOfName.cend(); ++name) {
+        result.mentionedFiles.insert(name.key().toString(), name.value());
+    }
+
     result.syncResult = lastQuoted(lastSyncState(text)).toString();
 
     result.categories = result.categorySeverities.keys();
     result.categories.sort();
-    qCDebug(lcLogParser) << "parsed" << path << result.lines.size() << "lines," << result.categories.size() << "categories";
+    qCDebug(lcLogParser) << "parsed" << path << result.lines.size() << "lines," << result.categories.size() << "categories," << result.mentionedFiles.size()
+                         << "mentioned names";
     return result;
 }

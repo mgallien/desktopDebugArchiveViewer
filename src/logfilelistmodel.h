@@ -8,6 +8,7 @@
 #include "logparser.h"
 
 #include <QAbstractTableModel>
+#include <QBitArray>
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QUrl>
@@ -16,8 +17,8 @@
 /**
  * Lists the log files found below a folder, typically an extracted debug archive.
  *
- * Rows appear as soon as the folder is listed. The severity, category and sync result data
- * are filled in while the files are scanned in the background. The roles give the same
+ * Rows appear as soon as the folder is listed. The severity, category, sync result and
+ * mentioned names data are filled in while the files are scanned in the background. The roles give the same
  * value in every column.
  */
 class LogFileListModel : public QAbstractTableModel
@@ -28,6 +29,8 @@ class LogFileListModel : public QAbstractTableModel
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
     /// Sorted categories used in any of the files, known once scanning finished.
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
+    /// Sorted sync results of the files, known once scanning finished.
+    Q_PROPERTY(QStringList syncResults READ syncResults NOTIFY syncResultsChanged)
 
 public:
     enum Roles {
@@ -37,6 +40,7 @@ public:
         MaxSeverityRole,
         /// LogParser::CategorySeverities of the file.
         CategorySeveritiesRole,
+        SyncResultRole,
     };
     Q_ENUM(Roles)
 
@@ -60,11 +64,15 @@ public:
     void setRootFolder(const QUrl &rootFolder);
     [[nodiscard]] bool scanning() const;
     [[nodiscard]] QStringList categories() const;
+    [[nodiscard]] QStringList syncResults() const;
+    /// Whether the file at @p row mentions @p name, a name as indexed in LogParser::MentionedFiles.
+    [[nodiscard]] bool mentions(int row, const QString &name) const;
 
 Q_SIGNALS:
     void rootFolderChanged();
     void scanningChanged();
     void categoriesChanged();
+    void syncResultsChanged();
 
 private:
     struct LogFile {
@@ -81,6 +89,10 @@ private:
     QUrl _rootFolder;
     QList<LogFile> _files;
     QStringList _categories;
+    QStringList _syncResults;
+    /// One bit per row, set when the file mentions the name. Kept for all files at once,
+    /// so a name mentioned by many files is stored once.
+    QHash<QString, QBitArray> _filesMentioning;
     bool _scanning = false;
     QElapsedTimer _scanTimer;
     QFutureWatcher<LogParser::ParsedLog> _scanWatcher;

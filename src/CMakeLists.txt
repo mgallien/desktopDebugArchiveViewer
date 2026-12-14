@@ -61,7 +61,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
         qml/LogPage.qml
         qml/LogLineDelegate.qml
         qml/SeverityComboBox.qml
-        qml/CategoryComboBox.qml
+        qml/FilterComboBox.qml
         qml/SeverityLabel.qml
     SOURCES
         severity.h
@@ -84,6 +84,7 @@ target_link_libraries(desktopdebugarchiveviewer PRIVATE
     KF6::CoreAddons
     KF6::I18n
     KF6::I18nQml
+    TBB::tbb
 )
 
 install(TARGETS desktopdebugarchiveviewer ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

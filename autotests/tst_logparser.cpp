@@ -137,6 +137,63 @@ private Q_SLOTS:
         QCOMPARE(parseContent(content).syncResult, syncResult);
     }
 
+    void indexesMentionedNames_data()
+    {
+        QTest::addColumn<QByteArray>("content");
+        QTest::addColumn<LogParser::MentionedFiles>("expected");
+
+        const auto lineOf = [](const QByteArray &message) {
+            return TestLogs::line("info", "nextcloud.sync.propagator", message);
+        };
+        const auto onFirstLine = QList<qsizetype>{0};
+
+        QTest::newRow("path") << lineOf("Completed \"Documents/Projects/report.odt\"")
+                              << LogParser::MentionedFiles{
+                                     {u"Documents/Projects/report.odt"_s, onFirstLine},
+                                     {u"Documents"_s, onFirstLine},
+                                     {u"Documents/Projects"_s, onFirstLine},
+                                     {u"Projects"_s, onFirstLine},
+                                     {u"report.odt"_s, onFirstLine},
+                                 };
+        QTest::newRow("absolute path") << lineOf("Watching \"/home/user/Nextcloud\"")
+                                       << LogParser::MentionedFiles{
+                                              {u"/home/user/Nextcloud"_s, onFirstLine},
+                                              {u"/home"_s, onFirstLine},
+                                              {u"/home/user"_s, onFirstLine},
+                                              {u"home"_s, onFirstLine},
+                                              {u"user"_s, onFirstLine},
+                                              {u"Nextcloud"_s, onFirstLine},
+                                          };
+        QTest::newRow("folder with trailing slash") << lineOf("Discovered \"Documents/\"")
+                                                    << LogParser::MentionedFiles{
+                                                           {u"Documents/"_s, onFirstLine},
+                                                           {u"Documents"_s, onFirstLine},
+                                                       };
+        QTest::newRow("name without folder") << lineOf("Completed \"report.odt\"") << LogParser::MentionedFiles{{u"report.odt"_s, onFirstLine}};
+        QTest::newRow("several quotes on one line") << lineOf("Moved \"a.txt\" to \"b.txt\"")
+                                                    << LogParser::MentionedFiles{{u"a.txt"_s, onFirstLine}, {u"b.txt"_s, onFirstLine}};
+        QTest::newRow("same name twice on one line") << lineOf("Renamed \"a/b\" to \"b\"")
+                                                     << LogParser::MentionedFiles{
+                                                            {u"a/b"_s, onFirstLine},
+                                                            {u"a"_s, onFirstLine},
+                                                            {u"b"_s, onFirstLine},
+                                                        };
+        QTest::newRow("name on several lines") << lineOf("Completed \"a.txt\"") + lineOf("idle") + lineOf("Removed \"a.txt\"")
+                                               << LogParser::MentionedFiles{{u"a.txt"_s, {0, 2}}};
+        QTest::newRow("continuation line") << lineOf("Conflicts:") + "  \"a.txt\"\n" << LogParser::MentionedFiles{{u"a.txt"_s, {1}}};
+        QTest::newRow("no quote") << lineOf("idle") << LogParser::MentionedFiles{};
+        QTest::newRow("empty quotes") << lineOf("Etag \"\"") << LogParser::MentionedFiles{};
+        QTest::newRow("unbalanced quote") << lineOf("Moved \"a.txt\" to \"b.txt") << LogParser::MentionedFiles{{u"a.txt"_s, onFirstLine}};
+    }
+
+    void indexesMentionedNames()
+    {
+        QFETCH(QByteArray, content);
+        QFETCH(LogParser::MentionedFiles, expected);
+
+        QCOMPARE(parseContent(content).mentionedFiles, expected);
+    }
+
     void compressedAndPlainFilesGiveSameResult()
     {
         const auto plain = LogParser::parse(QFINDTESTDATA("data/20261211_1000_nextcloud.log.0"));

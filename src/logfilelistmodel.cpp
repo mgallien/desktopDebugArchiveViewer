@@ -11,7 +11,6 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
-#include <QSet>
 #include <QtConcurrentMap>
 
 #include <algorithm>
@@ -28,7 +27,17 @@ LogParser::ParsedLog scanFile(const QString &path)
     auto log = LogParser::parse(path);
     log.text.clear();
     log.lines = {};
+    for (auto &lines : log.mentionedFiles) {
+        lines = {};
+    }
     return log;
+}
+
+QStringList sortedUnique(QStringList values)
+{
+    std::sort(LogParser::executionPolicy, values.begin(), values.end());
+    values.erase(std::unique(LogParser::executionPolicy, values.begin(), values.end()), values.end());
+    return values;
 }
 }
 
@@ -77,6 +86,8 @@ QVariant LogFileListModel::data(const QModelIndex &index, int role) const
         return file.maxSeverity;
     case CategorySeveritiesRole:
         return QVariant::fromValue(file.categorySeverities);
+    case SyncResultRole:
+        return file.syncResult;
     default:
         return {};
     }
@@ -108,6 +119,7 @@ QHash<int, QByteArray> LogFileListModel::roleNames() const
         {AbsolutePathRole, "absolutePath"},
         {MaxSeverityRole, "maxSeverity"},
         {CategorySeveritiesRole, "categorySeverities"},
+        {SyncResultRole, "syncResult"},
     };
 }
 
@@ -134,24 +146,31 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
         qCWarning(lcScan) << "folder does not exist" << root.path();
     }
     QList<LogFile> files;
-    QStringList paths;
     QDirIterator it(root.path(), {u"*.log"_s, u"*.log.*"_s, u"*.gz"_s}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const auto path = it.next();
         files.append({root.relativeFilePath(path), path, {}, Severity::None, {}});
     }
-    std::ranges::sort(files, {}, &LogFile::relativePath);
-    for (const auto &file : std::as_const(files)) {
-        paths.append(file.absolutePath);
-    }
+    std::sort(LogParser::executionPolicy, files.begin(), files.end(), [](const LogFile &left, const LogFile &right) {
+        return left.relativePath < right.relativePath;
+    });
+    QStringList paths(files.size());
+    std::transform(LogParser::executionPolicy, files.cbegin(), files.cend(), paths.begin(), [](const LogFile &file) {
+        return file.absolutePath;
+    });
 
     beginResetModel();
     _files = files;
+    _filesMentioning.clear();
     endResetModel();
 
     if (!_categories.isEmpty()) {
         _categories.clear();
         Q_EMIT categoriesChanged();
+    }
+    if (!_syncResults.isEmpty()) {
+        _syncResults.clear();
+        Q_EMIT syncResultsChanged();
     }
 
     qCInfo(lcScan) << "found" << paths.size() << "log files in" << root.path();
@@ -173,31 +192,57 @@ QStringList LogFileListModel::categories() const
     return _categories;
 }
 
+QStringList LogFileListModel::syncResults() const
+{
+    return _syncResults;
+}
+
+bool LogFileListModel::mentions(int row, const QString &name) const
+{
+    const auto rows = _filesMentioning.constFind(name);
+    return rows != _filesMentioning.cend() && rows->testBit(row);
+}
+
 void LogFileListModel::onFileScanned(int row)
 {
     auto &file = _files[row];
     const auto log = _scanWatcher.resultAt(row);
     file.categorySeverities = log.categorySeverities;
     file.syncResult = log.syncResult;
+    for (auto name = log.mentionedFiles.keyBegin(); name != log.mentionedFiles.keyEnd(); ++name) {
+        auto &rows = _filesMentioning[*name];
+        rows.resize(_files.size());
+        rows.setBit(row);
+    }
     file.maxSeverity = Severity::highest(std::reduce(LogParser::executionPolicy,
                                                      file.categorySeverities.cbegin(),
                                                      file.categorySeverities.cend(),
                                                      Severity::Mask{0},
                                                      std::bit_or<Severity::Mask>()));
 
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {Qt::DisplayRole, MaxSeverityRole, CategorySeveritiesRole});
+    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {Qt::DisplayRole, MaxSeverityRole, CategorySeveritiesRole, SyncResultRole});
 }
 
 void LogFileListModel::onScanFinished()
 {
-    QSet<QString> categories;
+    QStringList categories;
+    QStringList syncResults;
     for (const auto &file : std::as_const(_files)) {
-        categories.unite(QSet<QString>(file.categorySeverities.keyBegin(), file.categorySeverities.keyEnd()));
+        categories.append(file.categorySeverities.keys());
+        if (!file.syncResult.isEmpty()) {
+            syncResults.append(file.syncResult);
+        }
     }
-    _categories = categories.values();
-    _categories.sort();
-    qCInfo(lcScan) << "scanned" << _files.size() << "files in" << _scanTimer.elapsed() << "ms," << _categories.size() << "categories";
+    _categories = sortedUnique(categories);
+    _syncResults = sortedUnique(syncResults);
+    qCInfo(lcScan) << "scanned" << _files.size() << "files in" << _scanTimer.elapsed() << "ms," << _categories.size() << "categories," << _syncResults.size()
+                   << "sync results";
     Q_EMIT categoriesChanged();
+    Q_EMIT syncResultsChanged();
     _scanning = false;
     Q_EMIT scanningChanged();
+    if (auto results = _scanWatcher.future(); results.resultCount() > 0) {
+        // Taking the first result discards the others, whose names are in _filesMentioning now.
+        results.takeResult();
+    }
 }
