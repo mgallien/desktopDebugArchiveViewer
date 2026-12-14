@@ -9,6 +9,8 @@
 
 #include <QtConcurrentRun>
 
+#include <algorithm>
+
 LogDocument::LogDocument(QObject *parent)
     : QObject(parent)
 {
@@ -54,7 +56,7 @@ void LogDocument::setSeverityFilter(Severity::Level severityFilter)
     }
     _severityFilter = severityFilter;
     Q_EMIT severityFilterChanged();
-    updateText();
+    updateLines();
 }
 
 QString LogDocument::categoryFilter() const
@@ -69,7 +71,7 @@ void LogDocument::setCategoryFilter(const QString &categoryFilter)
     }
     _categoryFilter = categoryFilter;
     Q_EMIT categoryFilterChanged();
-    updateText();
+    updateLines();
 }
 
 QStringList LogDocument::categories() const
@@ -77,14 +79,14 @@ QStringList LogDocument::categories() const
     return _log.categories;
 }
 
-QString LogDocument::text() const
+LogLineTableModel *LogDocument::lines()
 {
-    return _text;
+    return &_lines;
 }
 
 int LogDocument::shownLines() const
 {
-    return _shownLines;
+    return _lines.rowCount();
 }
 
 int LogDocument::totalLines() const
@@ -97,25 +99,21 @@ void LogDocument::onLoaded()
     _log = _loadWatcher.result();
     qCInfo(lcDocument) << "loaded" << _path << _log.lines.size() << "lines in" << _loadTimer.elapsed() << "ms";
     Q_EMIT categoriesChanged();
-    updateText();
+    updateLines();
     _loading = false;
     Q_EMIT loadingChanged();
 }
 
-void LogDocument::updateText()
+void LogDocument::updateLines()
 {
-    const auto text = QStringView(_log.text);
-    _text.clear();
-    _shownLines = 0;
-    for (const auto &line : std::as_const(_log.lines)) {
+    QList<LogParser::Line> shown(_log.lines.size());
+    const auto shownEnd = std::copy_if(LogParser::executionPolicy, _log.lines.cbegin(), _log.lines.cend(), shown.begin(), [this](const LogParser::Line &line) {
         const auto severityMatches = _severityFilter == Severity::None || line.severity == _severityFilter;
         const auto categoryMatches = _categoryFilter.isEmpty() || line.category == _categoryFilter;
-        if (severityMatches && categoryMatches) {
-            _text += text.sliced(line.offset, line.length);
-            _text += u'\n';
-            ++_shownLines;
-        }
-    }
-    qCDebug(lcFilter) << "lines with severity" << _severityFilter << "and category" << _categoryFilter << ":" << _shownLines << "of" << totalLines();
-    Q_EMIT textChanged();
+        return severityMatches && categoryMatches;
+    });
+    shown.erase(shownEnd, shown.end());
+    _lines.setLines(_log.text, shown);
+    qCDebug(lcFilter) << "lines with severity" << _severityFilter << "and category" << _categoryFilter << ":" << shownLines() << "of" << totalLines();
+    Q_EMIT shownLinesChanged();
 }

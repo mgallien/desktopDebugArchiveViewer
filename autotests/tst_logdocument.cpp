@@ -38,7 +38,7 @@ private Q_SLOTS:
         QCOMPARE(document.categories(), QStringList({u"a"_s, u"b"_s}));
         QCOMPARE(document.totalLines(), 4);
         QCOMPARE(document.shownLines(), 4);
-        QCOMPARE(document.text(), QString::fromUtf8(infoA + warningB + continuation + warningA));
+        QCOMPARE(shownText(document), QString::fromUtf8(infoA + warningB + continuation + warningA));
     }
 
     void filtersLines_data()
@@ -66,7 +66,7 @@ private Q_SLOTS:
         document.setSeverityFilter(severity);
         document.setCategoryFilter(category);
 
-        QCOMPARE(document.text(), QString::fromUtf8(expected));
+        QCOMPARE(shownText(document), QString::fromUtf8(expected));
         QCOMPARE(document.shownLines(), shownLines);
         QCOMPARE(document.totalLines(), 4);
     }
@@ -77,10 +77,19 @@ private Q_SLOTS:
         document.setSeverityFilter(Severity::Info);
         load(document);
 
-        QCOMPARE(document.text(), QString::fromUtf8(infoA));
+        QCOMPARE(shownText(document), QString::fromUtf8(infoA));
     }
 
 private:
+    static QString shownText(LogDocument &document)
+    {
+        QString text;
+        for (auto row = 0; row < document.lines()->rowCount(); ++row) {
+            text += document.lines()->index(row, 0).data().toString() + u'\n';
+        }
+        return text;
+    }
+
     void load(LogDocument &document)
     {
         document.setPath(_dir.filePath(u"test.log.gz"_s));

@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "loglinetablemodel.h"
 #include "logparser.h"
 
 #include <QElapsedTimer>
@@ -27,8 +28,8 @@ class LogDocument : public QObject
     /// Sorted categories used in this file.
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
     /// The lines passing both filters.
-    Q_PROPERTY(QString text READ text NOTIFY textChanged)
-    Q_PROPERTY(int shownLines READ shownLines NOTIFY textChanged)
+    Q_PROPERTY(LogLineTableModel *lines READ lines CONSTANT)
+    Q_PROPERTY(int shownLines READ shownLines NOTIFY shownLinesChanged)
     Q_PROPERTY(int totalLines READ totalLines NOTIFY categoriesChanged)
 
 public:
@@ -42,7 +43,7 @@ public:
     [[nodiscard]] QString categoryFilter() const;
     void setCategoryFilter(const QString &categoryFilter);
     [[nodiscard]] QStringList categories() const;
-    [[nodiscard]] QString text() const;
+    [[nodiscard]] LogLineTableModel *lines();
     [[nodiscard]] int shownLines() const;
     [[nodiscard]] int totalLines() const;
 
@@ -52,18 +53,17 @@ Q_SIGNALS:
     void severityFilterChanged();
     void categoryFilterChanged();
     void categoriesChanged();
-    void textChanged();
+    void shownLinesChanged();
 
 private:
     void onLoaded();
-    void updateText();
+    void updateLines();
 
     QString _path;
     Severity::Level _severityFilter = Severity::None;
     QString _categoryFilter;
     LogParser::ParsedLog _log;
-    QString _text;
-    int _shownLines = 0;
+    LogLineTableModel _lines;
     bool _loading = false;
     QElapsedTimer _loadTimer;
     QFutureWatcher<LogParser::ParsedLog> _loadWatcher;

@@ -19,7 +19,7 @@ ecm_add_test(tst_logfilefiltermodel.cpp ${SRC}/severity.h ${SRC}/logparser.cpp $
     LINK_LIBRARIES Qt6::Test Qt6::Qml Qt6::Concurrent KF6::Archive debugarchiveviewer_logging
 )
 
-ecm_add_test(tst_logdocument.cpp ${SRC}/severity.h ${SRC}/logparser.cpp ${SRC}/logdocument.cpp
+ecm_add_test(tst_logdocument.cpp ${SRC}/severity.h ${SRC}/logparser.cpp ${SRC}/loglinetablemodel.cpp ${SRC}/logdocument.cpp
     TEST_NAME tst_logdocument
     LINK_LIBRARIES Qt6::Test Qt6::Qml Qt6::Concurrent KF6::Archive debugarchiveviewer_logging
 )
