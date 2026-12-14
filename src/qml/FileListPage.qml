@@ -51,6 +51,13 @@ Kirigami.ScrollablePage {
                     onValueSelected: selected => page.filteredFiles.categoryFilter = selected
                 }
 
+                FilterComboBox {
+                    values: page.files.syncResults
+                    allText: i18nc("@item:inlistbox", "All sync results")
+                    value: page.filteredFiles.syncResultFilter
+                    onValueSelected: selected => page.filteredFiles.syncResultFilter = selected
+                }
+
                 QQC2.BusyIndicator {
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                     running: page.files.scanning

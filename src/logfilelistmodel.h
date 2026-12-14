@@ -28,6 +28,8 @@ class LogFileListModel : public QAbstractTableModel
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
     /// Sorted categories used in any of the files, known once scanning finished.
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
+    /// Sorted sync results of the files, known once scanning finished.
+    Q_PROPERTY(QStringList syncResults READ syncResults NOTIFY syncResultsChanged)
 
 public:
     enum Roles {
@@ -37,6 +39,7 @@ public:
         MaxSeverityRole,
         /// LogParser::CategorySeverities of the file.
         CategorySeveritiesRole,
+        SyncResultRole,
     };
     Q_ENUM(Roles)
 
@@ -60,11 +63,13 @@ public:
     void setRootFolder(const QUrl &rootFolder);
     [[nodiscard]] bool scanning() const;
     [[nodiscard]] QStringList categories() const;
+    [[nodiscard]] QStringList syncResults() const;
 
 Q_SIGNALS:
     void rootFolderChanged();
     void scanningChanged();
     void categoriesChanged();
+    void syncResultsChanged();
 
 private:
     struct LogFile {
@@ -81,6 +86,7 @@ private:
     QUrl _rootFolder;
     QList<LogFile> _files;
     QStringList _categories;
+    QStringList _syncResults;
     bool _scanning = false;
     QElapsedTimer _scanTimer;
     QFutureWatcher<LogParser::ParsedLog> _scanWatcher;

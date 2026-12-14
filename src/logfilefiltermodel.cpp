@@ -42,6 +42,22 @@ void LogFileFilterModel::setCategoryFilter(const QString &categoryFilter)
     Q_EMIT categoryFilterChanged();
 }
 
+QString LogFileFilterModel::syncResultFilter() const
+{
+    return _syncResultFilter;
+}
+
+void LogFileFilterModel::setSyncResultFilter(const QString &syncResultFilter)
+{
+    if (_syncResultFilter == syncResultFilter) {
+        return;
+    }
+    startFilterChange();
+    _syncResultFilter = syncResultFilter;
+    finishFilterChange();
+    Q_EMIT syncResultFilterChanged();
+}
+
 void LogFileFilterModel::startFilterChange()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
@@ -56,13 +72,17 @@ void LogFileFilterModel::finishFilterChange()
 #else
     invalidateRowsFilter();
 #endif
-    qCDebug(lcFilter) << "files with severity" << _severityFilter << "and category" << _categoryFilter << ":" << rowCount() << "of"
-                      << (sourceModel() ? sourceModel()->rowCount() : 0);
+    qCDebug(lcFilter) << "files with severity" << _severityFilter << ", category" << _categoryFilter << "and sync result" << _syncResultFilter << ":"
+                      << rowCount() << "of" << (sourceModel() ? sourceModel()->rowCount() : 0);
 }
 
 bool LogFileFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
     const auto index = sourceModel()->index(sourceRow, 0, sourceParent);
+    if (!_syncResultFilter.isEmpty() && index.data(LogFileListModel::SyncResultRole).toString() != _syncResultFilter) {
+        return false;
+    }
+
     const auto categorySeverities = index.data(LogFileListModel::CategorySeveritiesRole).value<LogParser::CategorySeverities>();
     const auto matchesSeverity = [this](Severity::Mask mask) {
         return _severityFilter == Severity::None || (mask & Severity::maskOf(_severityFilter));

@@ -72,6 +72,21 @@ private Q_SLOTS:
         QCOMPARE(model.categories(), QStringList({u"a"_s, u"b"_s, u"c"_s}));
     }
 
+    void collectsSyncResultsOfAllFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(TestLogs::write(dir.path(), u"a.log"_s, TestLogs::syncState("Success")));
+        QVERIFY(TestLogs::write(dir.path(), u"b.log.gz"_s, TestLogs::syncState("Error")));
+        QVERIFY(TestLogs::write(dir.path(), u"c.log"_s, TestLogs::syncState("Success")));
+        QVERIFY(TestLogs::write(dir.path(), u"d.log"_s, TestLogs::line("info", "a", "one")));
+
+        LogFileListModel model;
+        scan(model, dir.path());
+
+        QCOMPARE(model.syncResults(), QStringList({u"Error"_s, u"Success"_s}));
+        QCOMPARE(column(model, LogFileListModel::SyncResultRole), QVariantList({u"Success"_s, u"Error"_s, u"Success"_s, QString()}));
+    }
+
     void newRootFolderReplacesFiles()
     {
         LogFileListModel model;
@@ -80,6 +95,7 @@ private Q_SLOTS:
 
         QCOMPARE(column(model, LogFileListModel::RelativePathRole), QVariantList({u"empty.log"_s}));
         QVERIFY(model.categories().isEmpty());
+        QVERIFY(model.syncResults().isEmpty());
     }
 
 private:
