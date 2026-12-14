@@ -7,7 +7,7 @@
 
 #include "logparser.h"
 
-#include <QAbstractListModel>
+#include <QAbstractTableModel>
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QUrl>
@@ -16,10 +16,11 @@
 /**
  * Lists the log files found below a folder, typically an extracted debug archive.
  *
- * Rows appear as soon as the folder is listed. The severity and category roles are
- * filled in while the files are scanned in the background.
+ * Rows appear as soon as the folder is listed. The severity, category and sync result data
+ * are filled in while the files are scanned in the background. The roles give the same
+ * value in every column.
  */
-class LogFileListModel : public QAbstractListModel
+class LogFileListModel : public QAbstractTableModel
 {
     Q_OBJECT
     QML_ELEMENT
@@ -39,10 +40,20 @@ public:
     };
     Q_ENUM(Roles)
 
+    enum Columns {
+        FileNameColumn,
+        MaxSeverityColumn,
+        SyncResultColumn,
+        ColumnCount,
+    };
+    Q_ENUM(Columns)
+
     explicit LogFileListModel(QObject *parent = nullptr);
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
+    [[nodiscard]] int columnCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
+    [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     [[nodiscard]] QUrl rootFolder() const;
@@ -61,6 +72,7 @@ private:
         QString absolutePath;
         LogParser::CategorySeverities categorySeverities;
         Severity::Level maxSeverity = Severity::None;
+        QString syncResult;
     };
 
     void onFileScanned(int row);
@@ -71,5 +83,5 @@ private:
     QStringList _categories;
     bool _scanning = false;
     QElapsedTimer _scanTimer;
-    QFutureWatcher<LogParser::CategorySeverities> _scanWatcher;
+    QFutureWatcher<LogParser::ParsedLog> _scanWatcher;
 };

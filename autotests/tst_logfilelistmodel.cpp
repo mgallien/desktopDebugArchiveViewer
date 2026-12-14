@@ -6,6 +6,8 @@
 #include "logfilelistmodel.h"
 #include "testlogs.h"
 
+#include <KLocalizedString>
+
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -18,9 +20,12 @@ class TestLogFileListModel : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        KLocalizedString::setApplicationDomain("desktopdebugarchiveviewer");
         QVERIFY(_dir.isValid());
-        QVERIFY(
-            TestLogs::write(_dir.path(), u"logs/20261211_1000_nextcloud.log.0"_s, TestLogs::line("warning", "a", "one") + TestLogs::line("info", "b", "two")));
+        QVERIFY(TestLogs::write(_dir.path(),
+                                u"logs/20261211_1000_nextcloud.log.0"_s,
+                                TestLogs::line("warning", "a", "one")
+                                    + TestLogs::line("info", "b", "Sync state changed for folder  \"https://cloud.example.com/\" :  \"Success\"")));
         QVERIFY(TestLogs::write(_dir.path(),
                                 u"logs/20261211_0900_nextcloud.log.1.gz"_s,
                                 TestLogs::line("info", "a", "one") + TestLogs::line("critical", "c", "two")));
@@ -45,6 +50,18 @@ private Q_SLOTS:
         scan(model, _dir.path());
 
         QCOMPARE(column(model, LogFileListModel::MaxSeverityRole), QVariantList({Severity::Critical, Severity::Warning, Severity::None}));
+    }
+
+    void showsFileSeverityAndSyncResultColumns()
+    {
+        LogFileListModel model;
+        scan(model, _dir.path());
+
+        QCOMPARE(model.columnCount(), 3);
+        QCOMPARE(headers(model), QVariantList({u"File"_s, u"Highest Severity"_s, u"Sync Result"_s}));
+        QCOMPARE(row(model, 0), QVariantList({u"20261211_0900_nextcloud.log.1.gz"_s, Severity::Critical, QString()}));
+        QCOMPARE(row(model, 1), QVariantList({u"20261211_1000_nextcloud.log.0"_s, Severity::Warning, u"Success"_s}));
+        QCOMPARE(row(model, 2), QVariantList({u"empty.log"_s, Severity::None, QString()}));
     }
 
     void collectsCategoriesOfAllFiles()
@@ -77,7 +94,25 @@ private:
     {
         QVariantList values;
         for (auto row = 0; row < model.rowCount(); ++row) {
-            values.append(model.index(row).data(role));
+            values.append(model.index(row, 0).data(role));
+        }
+        return values;
+    }
+
+    static QVariantList row(const LogFileListModel &model, int row)
+    {
+        QVariantList values;
+        for (auto column = 0; column < model.columnCount(); ++column) {
+            values.append(model.index(row, column).data());
+        }
+        return values;
+    }
+
+    static QVariantList headers(const LogFileListModel &model)
+    {
+        QVariantList values;
+        for (auto column = 0; column < model.columnCount(); ++column) {
+            values.append(model.headerData(column, Qt::Horizontal, Qt::DisplayRole));
         }
         return values;
     }
