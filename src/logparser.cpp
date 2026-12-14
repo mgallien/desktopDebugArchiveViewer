@@ -19,6 +19,7 @@ namespace
 {
 constexpr auto timestampPattern = QStringView(u"0000-00-00 00:00:00:000");
 constexpr auto headerSeparator = QStringView(u" [ ");
+constexpr auto syncStateMarker = QStringView(u"Sync state changed for folder");
 constexpr std::array<QStringView, 5> severityNames{u"debug", u"info", u"warning", u"critical", u"fatal"};
 
 struct Header {
@@ -58,6 +59,24 @@ std::optional<Header> parseHeader(QStringView line)
         return {};
     }
     return Header{severity, rest.sliced(typeEnd + 1, categoryEnd - typeEnd - 1)};
+}
+
+/// The text between the last two quotes of @p line, or an empty view.
+QStringView lastQuoted(QStringView line)
+{
+    const auto closingQuote = std::find(line.crbegin(), line.crend(), u'"');
+    const auto openingQuote = closingQuote == line.crend() ? closingQuote : std::find(std::next(closingQuote), line.crend(), u'"');
+    return openingQuote == line.crend() ? QStringView() : QStringView(openingQuote.base(), std::prev(closingQuote.base()));
+}
+
+/// The text after the last sync state marker of @p text up to the end of its line, or an empty view.
+QStringView lastSyncState(QStringView text)
+{
+    const auto marker = std::find_end(LogParser::executionPolicy, text.cbegin(), text.cend(), syncStateMarker.cbegin(), syncStateMarker.cend());
+    if (marker == text.cend()) {
+        return {};
+    }
+    return QStringView(marker, std::find(marker, text.cend(), u'\n'));
 }
 
 /// The lines of @p text without their line ending.
@@ -114,6 +133,8 @@ LogParser::ParsedLog LogParser::parse(const QString &path)
     std::inclusive_scan(executionPolicy, result.lines.cbegin(), result.lines.cend(), result.lines.begin(), [](const Line &previous, const Line &current) {
         return current.severity == Severity::None ? Line{current.offset, current.length, previous.severity, previous.category} : current;
     });
+
+    result.syncResult = lastQuoted(lastSyncState(text)).toString();
 
     result.categories = result.categorySeverities.keys();
     result.categories.sort();

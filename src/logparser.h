@@ -41,6 +41,8 @@ struct ParsedLog {
     CategorySeverities categorySeverities;
     /// Sorted keys of categorySeverities.
     QStringList categories;
+    /// The last sync state of the file, such as "Success", or empty when the file has none.
+    QString syncResult;
 };
 
 /// Returns an empty result when the file cannot be read.

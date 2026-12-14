@@ -113,6 +113,30 @@ private Q_SLOTS:
         QCOMPARE(log.categories, QStringList({u"a"_s, u"b"_s}));
     }
 
+    void readsSyncResult_data()
+    {
+        QTest::addColumn<QByteArray>("content");
+        QTest::addColumn<QString>("syncResult");
+
+        const auto start = TestLogs::line("info", "nextcloud.sync.engine", "start");
+        const auto syncState = [](const QByteArray &state) {
+            return TestLogs::line("info",
+                                  "nextcloud.gui.application",
+                                  "Sync state changed for folder  \"https://cloud.example.com/remote.php/dav/files/user/\" :  \"" + state + '"');
+        };
+        QTest::newRow("sync state line") << start + syncState("Success, some files were ignored.") << u"Success, some files were ignored."_s;
+        QTest::newRow("last sync state line") << syncState("Preparing to sync") + syncState("Sync running") + syncState("Error") + start << u"Error"_s;
+        QTest::newRow("no sync state line") << start << QString();
+    }
+
+    void readsSyncResult()
+    {
+        QFETCH(QByteArray, content);
+        QFETCH(QString, syncResult);
+
+        QCOMPARE(parseContent(content).syncResult, syncResult);
+    }
+
     void compressedAndPlainFilesGiveSameResult()
     {
         const auto plain = LogParser::parse(QFINDTESTDATA("data/20261211_1000_nextcloud.log.0"));
