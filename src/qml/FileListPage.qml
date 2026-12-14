@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import com.nextcloud.debugarchiveviewer
 
@@ -28,44 +29,88 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    header: QQC2.ToolBar {
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+    header: ColumnLayout {
+        spacing: 0
 
-            SeverityComboBox {
-                severity: page.filteredFiles.severityFilter
-                onSeveritySelected: selected => page.filteredFiles.severityFilter = selected
-            }
+        QQC2.ToolBar {
+            Layout.fillWidth: true
 
-            CategoryComboBox {
-                Layout.fillWidth: true
-                categories: page.files.categories
-                category: page.filteredFiles.categoryFilter
-                onCategorySelected: selected => page.filteredFiles.categoryFilter = selected
-            }
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
 
-            QQC2.BusyIndicator {
-                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                running: page.files.scanning
-                visible: running
+                SeverityComboBox {
+                    severity: page.filteredFiles.severityFilter
+                    onSeveritySelected: selected => page.filteredFiles.severityFilter = selected
+                }
+
+                CategoryComboBox {
+                    Layout.fillWidth: true
+                    categories: page.files.categories
+                    category: page.filteredFiles.categoryFilter
+                    onCategorySelected: selected => page.filteredFiles.categoryFilter = selected
+                }
+
+                QQC2.BusyIndicator {
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    running: page.files.scanning
+                    visible: running
+                }
             }
+        }
+
+        QQC2.HorizontalHeaderView {
+            id: fileTableHeader
+
+            Layout.fillWidth: true
+            syncView: fileTable
+            clip: true
         }
     }
 
-    ListView {
-        id: fileList
+    TableView {
+        id: fileTable
 
         model: page.filteredFiles
-        delegate: LogFileDelegate {
-            id: fileDelegate
+        clip: true
+        resizableColumns: true
+        columnWidthProvider: column => Math.max(fileTableHeader.implicitColumnWidth(column), implicitColumnWidth(column))
 
-            onClicked: page.fileSelected(fileDelegate.absolutePath, fileDelegate.fileName)
+        Connections {
+            target: page.files
+
+            function onScanningChanged() {
+                fileTable.forceLayout();
+            }
+        }
+
+        delegate: DelegateChooser {
+            DelegateChoice {
+                column: LogFileListModel.MaxSeverityColumn
+
+                LogFileDelegate {
+                    id: severityCell
+
+                    contentItem: SeverityLabel {
+                        severity: severityCell.model.maxSeverity
+                    }
+                    onClicked: page.fileSelected(severityCell.model.absolutePath, severityCell.model.fileName)
+                }
+            }
+
+            DelegateChoice {
+                LogFileDelegate {
+                    id: cell
+
+                    onClicked: page.fileSelected(cell.model.absolutePath, cell.model.fileName)
+                }
+            }
         }
 
         Kirigami.PlaceholderMessage {
+            parent: fileTable
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: fileList.count === 0 && !page.files.scanning
+            visible: fileTable.rows === 0 && !page.files.scanning
             icon.name: "folder-open"
             text: page.files.rootFolder.toString() === ""
                   ? i18nc("@info:placeholder", "Open the folder where a debug archive was extracted")

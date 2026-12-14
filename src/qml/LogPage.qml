@@ -12,6 +12,9 @@ Kirigami.Page {
     id: page
 
     readonly property LogDocument document: LogDocument {}
+    readonly property var highlightingTheme: Repository.defaultTheme(Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+                                                                     ? Repository.DarkTheme
+                                                                     : Repository.LightTheme)
 
     padding: 0
 
@@ -41,21 +44,11 @@ Kirigami.Page {
     QQC2.ScrollView {
         anchors.fill: parent
 
-        QQC2.TextArea {
-            id: textArea
-
-            readOnly: true
-            textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.NoWrap
-            font: Kirigami.Theme.fixedWidthFont
-            text: page.document.text
-
-            SyntaxHighlighter {
-                textEdit: textArea
-                definition: Repository.definitionForName("Log File (simplified)")
-                theme: Repository.defaultTheme(Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-                                               ? Repository.DarkTheme
-                                               : Repository.LightTheme)
+        TableView {
+            model: page.document.lines
+            clip: true
+            delegate: LogLineDelegate {
+                theme: page.highlightingTheme
             }
         }
     }

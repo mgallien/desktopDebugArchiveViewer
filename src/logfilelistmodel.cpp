@@ -6,6 +6,8 @@
 #include "logfilelistmodel.h"
 #include "scan_debug.h"
 
+#include <KLocalizedString>
+
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -13,19 +15,25 @@
 #include <QtConcurrentMap>
 
 #include <algorithm>
+#include <functional>
+#include <numeric>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-LogParser::CategorySeverities scanFile(const QString &path)
+/// The parsed file without its text and lines, which the list does not need.
+LogParser::ParsedLog scanFile(const QString &path)
 {
-    return LogParser::parse(path).categorySeverities;
+    auto log = LogParser::parse(path);
+    log.text.clear();
+    log.lines = {};
+    return log;
 }
 }
 
 LogFileListModel::LogFileListModel(QObject *parent)
-    : QAbstractListModel(parent)
+    : QAbstractTableModel(parent)
 {
     connect(&_scanWatcher, &QFutureWatcherBase::resultReadyAt, this, &LogFileListModel::onFileScanned);
     connect(&_scanWatcher, &QFutureWatcherBase::finished, this, &LogFileListModel::onScanFinished);
@@ -36,6 +44,11 @@ int LogFileListModel::rowCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : int(_files.size());
 }
 
+int LogFileListModel::columnCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : ColumnCount;
+}
+
 QVariant LogFileListModel::data(const QModelIndex &index, int role) const
 {
     if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
@@ -43,8 +56,17 @@ QVariant LogFileListModel::data(const QModelIndex &index, int role) const
     }
 
     const auto &file = _files.at(index.row());
+    if (role == Qt::DisplayRole) {
+        switch (index.column()) {
+        case MaxSeverityColumn:
+            return file.maxSeverity;
+        case SyncResultColumn:
+            return file.syncResult;
+        default:
+            return data(index, FileNameRole);
+        }
+    }
     switch (role) {
-    case Qt::DisplayRole:
     case FileNameRole:
         return QFileInfo(file.relativePath).fileName();
     case RelativePathRole:
@@ -60,9 +82,27 @@ QVariant LogFileListModel::data(const QModelIndex &index, int role) const
     }
 }
 
+QVariant LogFileListModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
+        return {};
+    }
+    switch (section) {
+    case FileNameColumn:
+        return i18nc("@title:column", "File");
+    case MaxSeverityColumn:
+        return i18nc("@title:column", "Highest Severity");
+    case SyncResultColumn:
+        return i18nc("@title:column", "Sync Result");
+    default:
+        return {};
+    }
+}
+
 QHash<int, QByteArray> LogFileListModel::roleNames() const
 {
     return {
+        {Qt::DisplayRole, "display"},
         {FileNameRole, "fileName"},
         {RelativePathRole, "relativePath"},
         {AbsolutePathRole, "absolutePath"},
@@ -98,7 +138,7 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
     QDirIterator it(root.path(), {u"*.log"_s, u"*.log.*"_s, u"*.gz"_s}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const auto path = it.next();
-        files.append({root.relativeFilePath(path), path, {}, Severity::None});
+        files.append({root.relativeFilePath(path), path, {}, Severity::None, {}});
     }
     std::ranges::sort(files, {}, &LogFile::relativePath);
     for (const auto &file : std::as_const(files)) {
@@ -136,15 +176,16 @@ QStringList LogFileListModel::categories() const
 void LogFileListModel::onFileScanned(int row)
 {
     auto &file = _files[row];
-    file.categorySeverities = _scanWatcher.resultAt(row);
-    auto mask = Severity::Mask{0};
-    for (const auto severities : std::as_const(file.categorySeverities)) {
-        mask |= severities;
-    }
-    file.maxSeverity = Severity::highest(mask);
+    const auto log = _scanWatcher.resultAt(row);
+    file.categorySeverities = log.categorySeverities;
+    file.syncResult = log.syncResult;
+    file.maxSeverity = Severity::highest(std::reduce(LogParser::executionPolicy,
+                                                     file.categorySeverities.cbegin(),
+                                                     file.categorySeverities.cend(),
+                                                     Severity::Mask{0},
+                                                     std::bit_or<Severity::Mask>()));
 
-    const auto changed = index(row);
-    Q_EMIT dataChanged(changed, changed, {MaxSeverityRole, CategorySeveritiesRole});
+    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1), {Qt::DisplayRole, MaxSeverityRole, CategorySeveritiesRole});
 }
 
 void LogFileListModel::onScanFinished()

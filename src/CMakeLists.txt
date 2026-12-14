@@ -59,6 +59,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
         qml/FileListPage.qml
         qml/LogFileDelegate.qml
         qml/LogPage.qml
+        qml/LogLineDelegate.qml
         qml/SeverityComboBox.qml
         qml/CategoryComboBox.qml
         qml/SeverityLabel.qml
@@ -67,6 +68,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
         logparser.cpp logparser.h
         logfilelistmodel.cpp logfilelistmodel.h
         logfilefiltermodel.cpp logfilefiltermodel.h
+        loglinetablemodel.cpp loglinetablemodel.h
         logdocument.cpp logdocument.h
 )
 

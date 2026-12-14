@@ -8,7 +8,9 @@
 
 #include <KCompressionDevice>
 
+#include <algorithm>
 #include <array>
+#include <numeric>
 #include <optional>
 
 using namespace Qt::StringLiterals;
@@ -17,6 +19,7 @@ namespace
 {
 constexpr auto timestampPattern = QStringView(u"0000-00-00 00:00:00:000");
 constexpr auto headerSeparator = QStringView(u" [ ");
+constexpr auto syncStateMarker = QStringView(u"Sync state changed for folder");
 constexpr std::array<QStringView, 5> severityNames{u"debug", u"info", u"warning", u"critical", u"fatal"};
 
 struct Header {
@@ -26,23 +29,15 @@ struct Header {
 
 bool isTimestamp(QStringView text)
 {
-    for (auto i = qsizetype{0}; i < timestampPattern.size(); ++i) {
-        const auto matches = timestampPattern[i] == u'0' ? text[i].isDigit() : text[i] == timestampPattern[i];
-        if (!matches) {
-            return false;
-        }
-    }
-    return true;
+    return std::equal(timestampPattern.cbegin(), timestampPattern.cend(), text.cbegin(), [](QChar pattern, QChar character) {
+        return pattern == u'0' ? character.isDigit() : character == pattern;
+    });
 }
 
 Severity::Level severityFromName(QStringView name)
 {
-    for (auto i = 0; i < int(severityNames.size()); ++i) {
-        if (severityNames[i] == name) {
-            return Severity::Level(i);
-        }
-    }
-    return Severity::None;
+    const auto severityName = std::ranges::find(severityNames, name);
+    return severityName == severityNames.cend() ? Severity::None : Severity::Level(severityName - severityNames.cbegin());
 }
 
 std::optional<Header> parseHeader(QStringView line)
@@ -65,6 +60,40 @@ std::optional<Header> parseHeader(QStringView line)
     }
     return Header{severity, rest.sliced(typeEnd + 1, categoryEnd - typeEnd - 1)};
 }
+
+/// The text between the last two quotes of @p line, or an empty view.
+QStringView lastQuoted(QStringView line)
+{
+    const auto closingQuote = std::find(line.crbegin(), line.crend(), u'"');
+    const auto openingQuote = closingQuote == line.crend() ? closingQuote : std::find(std::next(closingQuote), line.crend(), u'"');
+    return openingQuote == line.crend() ? QStringView() : QStringView(openingQuote.base(), std::prev(closingQuote.base()));
+}
+
+/// The text after the last sync state marker of @p text up to the end of its line, or an empty view.
+QStringView lastSyncState(QStringView text)
+{
+    const auto marker = std::find_end(LogParser::executionPolicy, text.cbegin(), text.cend(), syncStateMarker.cbegin(), syncStateMarker.cend());
+    if (marker == text.cend()) {
+        return {};
+    }
+    return QStringView(marker, std::find(marker, text.cend(), u'\n'));
+}
+
+/// The lines of @p text without their line ending.
+QList<QStringView> splitLines(QStringView text)
+{
+    QList<QStringView> lines;
+    for (auto lineStart = text.cbegin(); lineStart != text.cend();) {
+        const auto lineEnd = std::find(lineStart, text.cend(), u'\n');
+        auto line = QStringView(lineStart, lineEnd);
+        if (line.endsWith(u'\r')) {
+            line.chop(1);
+        }
+        lines.append(line);
+        lineStart = lineEnd == text.cend() ? lineEnd : std::next(lineEnd);
+    }
+    return lines;
+}
 }
 
 LogParser::ParsedLog LogParser::parse(const QString &path)
@@ -79,31 +108,33 @@ LogParser::ParsedLog LogParser::parse(const QString &path)
     result.text = QString::fromUtf8(device.readAll());
 
     const auto text = QStringView(result.text);
-    auto severity = Severity::None;
-    QString category;
-    for (auto offset = qsizetype{0}; offset < text.size();) {
-        auto end = text.indexOf(u'\n', offset);
-        if (end < 0) {
-            end = text.size();
-        }
-        auto line = text.sliced(offset, end - offset);
-        if (line.endsWith(u'\r')) {
-            line.chop(1);
-        }
+    const auto lineTexts = splitLines(text);
+    QList<std::optional<Header>> headers(lineTexts.size());
+    std::transform(executionPolicy, lineTexts.cbegin(), lineTexts.cend(), headers.begin(), parseHeader);
 
-        if (const auto header = parseHeader(line)) {
-            severity = header->severity;
-            auto it = result.categorySeverities.find(header->category.toString());
-            if (it == result.categorySeverities.end()) {
-                it = result.categorySeverities.insert(header->category.toString(), {});
-            }
-            *it |= Severity::maskOf(severity);
-            category = it.key();
-        }
+    result.lines.resize(lineTexts.size());
+    std::transform(lineTexts.cbegin(),
+                   lineTexts.cend(),
+                   headers.cbegin(),
+                   result.lines.begin(),
+                   [&text, &result](QStringView line, const std::optional<Header> &header) {
+                       const auto offset = qsizetype(line.data() - text.data());
+                       if (!header) {
+                           return Line{offset, line.size(), Severity::None, {}};
+                       }
+                       const auto category = header->category.toString();
+                       auto severities = result.categorySeverities.find(category);
+                       if (severities == result.categorySeverities.end()) {
+                           severities = result.categorySeverities.insert(category, {});
+                       }
+                       *severities |= Severity::maskOf(header->severity);
+                       return Line{offset, line.size(), header->severity, severities.key()};
+                   });
+    std::inclusive_scan(executionPolicy, result.lines.cbegin(), result.lines.cend(), result.lines.begin(), [](const Line &previous, const Line &current) {
+        return current.severity == Severity::None ? Line{current.offset, current.length, previous.severity, previous.category} : current;
+    });
 
-        result.lines.append({offset, line.size(), severity, category});
-        offset = end + 1;
-    }
+    result.syncResult = lastQuoted(lastSyncState(text)).toString();
 
     result.categories = result.categorySeverities.keys();
     result.categories.sort();
