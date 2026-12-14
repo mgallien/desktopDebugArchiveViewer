@@ -18,6 +18,7 @@ Kirigami.ApplicationWindow {
         logPage.title = fileName;
         logPage.document.severityFilter = filteredFiles.severityFilter;
         logPage.document.categoryFilter = filteredFiles.categoryFilter;
+        logPage.document.fileNameFilter = filteredFiles.fileNameFilter;
         logPage.document.path = path;
         pageStack.currentIndex = 1;
     }

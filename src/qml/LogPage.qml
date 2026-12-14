@@ -35,6 +35,21 @@ Kirigami.Page {
                 onValueSelected: selected => page.document.categoryFilter = selected
             }
 
+            Kirigami.SearchField {
+                id: fileNameField
+
+                placeholderText: i18nc("@info:placeholder", "File or folder name…")
+                onAccepted: page.document.fileNameFilter = text
+
+                Connections {
+                    target: page.document
+
+                    function onFileNameFilterChanged() {
+                        fileNameField.text = page.document.fileNameFilter;
+                    }
+                }
+            }
+
             QQC2.Label {
                 // i18n: %1 is the number of lines passing the filters, %2 the number of lines in the file
                 text: i18nc("@info:status", "%1 / %2 lines", page.document.shownLines, page.document.totalLines)

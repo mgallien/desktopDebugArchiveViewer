@@ -74,6 +74,21 @@ void LogDocument::setCategoryFilter(const QString &categoryFilter)
     updateLines();
 }
 
+QString LogDocument::fileNameFilter() const
+{
+    return _fileNameFilter;
+}
+
+void LogDocument::setFileNameFilter(const QString &fileNameFilter)
+{
+    if (_fileNameFilter == fileNameFilter) {
+        return;
+    }
+    _fileNameFilter = fileNameFilter;
+    Q_EMIT fileNameFilterChanged();
+    updateLines();
+}
+
 QStringList LogDocument::categories() const
 {
     return _log.categories;
@@ -106,14 +121,24 @@ void LogDocument::onLoaded()
 
 void LogDocument::updateLines()
 {
-    QList<LogParser::Line> shown(_log.lines.size());
-    const auto shownEnd = std::copy_if(LogParser::executionPolicy, _log.lines.cbegin(), _log.lines.cend(), shown.begin(), [this](const LogParser::Line &line) {
+    auto candidates = _log.lines;
+    if (!_fileNameFilter.isEmpty()) {
+        const auto mentioning = _log.mentionedFiles.value(_fileNameFilter);
+        candidates = QList<LogParser::Line>(mentioning.size());
+        std::transform(LogParser::executionPolicy, mentioning.cbegin(), mentioning.cend(), candidates.begin(), [this](qsizetype index) {
+            return _log.lines.at(index);
+        });
+    }
+
+    QList<LogParser::Line> shown(candidates.size());
+    const auto shownEnd = std::copy_if(LogParser::executionPolicy, candidates.cbegin(), candidates.cend(), shown.begin(), [this](const LogParser::Line &line) {
         const auto severityMatches = _severityFilter == Severity::None || line.severity == _severityFilter;
         const auto categoryMatches = _categoryFilter.isEmpty() || line.category == _categoryFilter;
         return severityMatches && categoryMatches;
     });
     shown.erase(shownEnd, shown.end());
     _lines.setLines(_log.text, shown);
-    qCDebug(lcFilter) << "lines with severity" << _severityFilter << "and category" << _categoryFilter << ":" << shownLines() << "of" << totalLines();
+    qCDebug(lcFilter) << "lines with severity" << _severityFilter << ", category" << _categoryFilter << "and name" << _fileNameFilter << ":" << shownLines()
+                      << "of" << totalLines();
     Q_EMIT shownLinesChanged();
 }

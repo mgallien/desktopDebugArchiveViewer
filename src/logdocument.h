@@ -14,7 +14,8 @@
 #include <QtQml/qqmlregistration.h>
 
 /**
- * One log file loaded for display, with the lines filtered by severity and category.
+ * One log file loaded for display, with the lines filtered by severity, category and
+ * mentioned file or folder name.
  */
 class LogDocument : public QObject
 {
@@ -25,9 +26,11 @@ class LogDocument : public QObject
     Q_PROPERTY(Severity::Level severityFilter READ severityFilter WRITE setSeverityFilter NOTIFY severityFilterChanged)
     /// Empty to show every category.
     Q_PROPERTY(QString categoryFilter READ categoryFilter WRITE setCategoryFilter NOTIFY categoryFilterChanged)
+    /// A name as indexed in LogParser::MentionedFiles, empty to show every line.
+    Q_PROPERTY(QString fileNameFilter READ fileNameFilter WRITE setFileNameFilter NOTIFY fileNameFilterChanged)
     /// Sorted categories used in this file.
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
-    /// The lines passing both filters.
+    /// The lines passing all filters.
     Q_PROPERTY(LogLineTableModel *lines READ lines CONSTANT)
     Q_PROPERTY(int shownLines READ shownLines NOTIFY shownLinesChanged)
     Q_PROPERTY(int totalLines READ totalLines NOTIFY categoriesChanged)
@@ -42,6 +45,8 @@ public:
     void setSeverityFilter(Severity::Level severityFilter);
     [[nodiscard]] QString categoryFilter() const;
     void setCategoryFilter(const QString &categoryFilter);
+    [[nodiscard]] QString fileNameFilter() const;
+    void setFileNameFilter(const QString &fileNameFilter);
     [[nodiscard]] QStringList categories() const;
     [[nodiscard]] LogLineTableModel *lines();
     [[nodiscard]] int shownLines() const;
@@ -52,6 +57,7 @@ Q_SIGNALS:
     void loadingChanged();
     void severityFilterChanged();
     void categoryFilterChanged();
+    void fileNameFilterChanged();
     void categoriesChanged();
     void shownLinesChanged();
 
@@ -62,6 +68,7 @@ private:
     QString _path;
     Severity::Level _severityFilter = Severity::None;
     QString _categoryFilter;
+    QString _fileNameFilter;
     LogParser::ParsedLog _log;
     LogLineTableModel _lines;
     bool _loading = false;
