@@ -12,6 +12,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <execution>
+
 /**
  * Parses log files written with the desktop client message pattern:
  * "%{time yyyy-MM-dd hh:mm:ss:zzz} [ %{type} %{category} %{file}:%{line} ]...".
@@ -19,6 +21,9 @@
  */
 namespace LogParser
 {
+/// Execution policy of the standard algorithms processing log data.
+inline constexpr auto executionPolicy = std::execution::seq;
+
 /// The severities used by each category of a log file.
 using CategorySeverities = QHash<QString, Severity::Mask>;
 
