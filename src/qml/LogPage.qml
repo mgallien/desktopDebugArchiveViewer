@@ -27,11 +27,12 @@ Kirigami.Page {
                 onSeveritySelected: selected => page.document.severityFilter = selected
             }
 
-            CategoryComboBox {
+            FilterComboBox {
                 Layout.fillWidth: true
-                categories: page.document.categories
-                category: page.document.categoryFilter
-                onCategorySelected: selected => page.document.categoryFilter = selected
+                values: page.document.categories
+                allText: i18nc("@item:inlistbox", "All categories")
+                value: page.document.categoryFilter
+                onValueSelected: selected => page.document.categoryFilter = selected
             }
 
             QQC2.Label {

@@ -61,7 +61,7 @@ qt_add_qml_module(desktopdebugarchiveviewer
         qml/LogPage.qml
         qml/LogLineDelegate.qml
         qml/SeverityComboBox.qml
-        qml/CategoryComboBox.qml
+        qml/FilterComboBox.qml
         qml/SeverityLabel.qml
     SOURCES
         severity.h

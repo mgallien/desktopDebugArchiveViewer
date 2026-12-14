@@ -43,11 +43,12 @@ Kirigami.ScrollablePage {
                     onSeveritySelected: selected => page.filteredFiles.severityFilter = selected
                 }
 
-                CategoryComboBox {
+                FilterComboBox {
                     Layout.fillWidth: true
-                    categories: page.files.categories
-                    category: page.filteredFiles.categoryFilter
-                    onCategorySelected: selected => page.filteredFiles.categoryFilter = selected
+                    values: page.files.categories
+                    allText: i18nc("@item:inlistbox", "All categories")
+                    value: page.filteredFiles.categoryFilter
+                    onValueSelected: selected => page.filteredFiles.categoryFilter = selected
                 }
 
                 QQC2.BusyIndicator {
