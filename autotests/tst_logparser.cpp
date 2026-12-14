@@ -65,6 +65,32 @@ private Q_SLOTS:
         QCOMPARE(log.text.sliced(line.offset, line.length), text);
     }
 
+    void splitsLines_data()
+    {
+        QTest::addColumn<QByteArray>("content");
+        QTest::addColumn<QStringList>("lines");
+
+        QTest::newRow("empty file") << QByteArray() << QStringList();
+        QTest::newRow("trailing line feed") << "a\nb\n"_ba << QStringList({u"a"_s, u"b"_s});
+        QTest::newRow("no trailing line feed") << "a\nb"_ba << QStringList({u"a"_s, u"b"_s});
+        QTest::newRow("empty lines") << "a\n\n\nb\n\n"_ba << QStringList({u"a"_s, QString(), QString(), u"b"_s, QString()});
+        QTest::newRow("windows line endings") << "a\r\n\r\nb\r\n"_ba << QStringList({u"a"_s, QString(), u"b"_s});
+    }
+
+    void splitsLines()
+    {
+        QFETCH(QByteArray, content);
+        QFETCH(QStringList, lines);
+
+        const auto log = parseContent(content);
+
+        QStringList texts;
+        for (const auto &line : log.lines) {
+            texts.append(log.text.sliced(line.offset, line.length));
+        }
+        QCOMPARE(texts, lines);
+    }
+
     void continuationLinesInheritHeader()
     {
         const auto log = parseContent(TestLogs::line("warning", "nextcloud.sync.engine", "first") + "second\n");
