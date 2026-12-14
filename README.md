@@ -45,7 +45,7 @@ Without a folder argument, use the "Open Folder…" action.
 
 ## Flatpak
 
-Each change on `main` produces a Flatpak bundle, available as artifact of the "Linux Flatpak Package" workflow run. It uses the KDE 6.12 runtime from flathub-beta. Install it with:
+Each change on `main` produces a Flatpak bundle, available as artifact of the "Linux Flatpak Package" workflow run. Pull requests get a comment with a link to their bundle. It uses the KDE 6.12 runtime from flathub-beta. Install it with:
 
 ```sh
 flatpak install --user com.nextcloud.desktopdebugarchiveviewer.flatpak
