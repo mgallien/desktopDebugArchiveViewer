@@ -146,16 +146,18 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
         qCWarning(lcScan) << "folder does not exist" << root.path();
     }
     QList<LogFile> files;
-    QStringList paths;
     QDirIterator it(root.path(), {u"*.log"_s, u"*.log.*"_s, u"*.gz"_s}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const auto path = it.next();
         files.append({root.relativeFilePath(path), path, {}, Severity::None, {}});
     }
-    std::ranges::sort(files, {}, &LogFile::relativePath);
-    for (const auto &file : std::as_const(files)) {
-        paths.append(file.absolutePath);
-    }
+    std::sort(LogParser::executionPolicy, files.begin(), files.end(), [](const LogFile &left, const LogFile &right) {
+        return left.relativePath < right.relativePath;
+    });
+    QStringList paths(files.size());
+    std::transform(LogParser::executionPolicy, files.cbegin(), files.cend(), paths.begin(), [](const LogFile &file) {
+        return file.absolutePath;
+    });
 
     beginResetModel();
     _files = files;

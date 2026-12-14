@@ -22,7 +22,7 @@
 namespace LogParser
 {
 /// Execution policy of the standard algorithms processing log data.
-inline constexpr auto executionPolicy = std::execution::seq;
+inline constexpr auto executionPolicy = std::execution::par;
 
 /// The severities used by each category of a log file.
 using CategorySeverities = QHash<QString, Severity::Mask>;
