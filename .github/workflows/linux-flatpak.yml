@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Linux Flatpak Package
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flatpak:
+    if: ${{ !github.event.pull_request.draft }}
+    name: Linux Flatpak Package
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The KDE 6.12 runtime is only published on flathub-beta.
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          manifest-path: admin/linux/flatpak/com.nextcloud.desktopdebugarchiveviewer.yml
+          repository-name: flathub-beta
+          repository-url: https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo
+          bundle: com.nextcloud.desktopdebugarchiveviewer.flatpak
+          build-bundle: true
+          upload-artifact: true
+          artifact-name: com.nextcloud.desktopdebugarchiveviewer.flatpak

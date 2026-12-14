@@ -85,3 +85,4 @@ target_link_libraries(desktopdebugarchiveviewer PRIVATE
 )
 
 install(TARGETS desktopdebugarchiveviewer ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(PROGRAMS com.nextcloud.desktopdebugarchiveviewer.desktop DESTINATION ${KDE_INSTALL_APPDIR})

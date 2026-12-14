@@ -40,6 +40,7 @@ int main(int argc, char *argv[])
                          {});
     aboutData.setLicense(KAboutLicense::GPL_V2, KAboutLicense::OrLaterVersions);
     aboutData.setOrganizationDomain("nextcloud.com");
+    aboutData.setDesktopFileName(u"com.nextcloud.desktopdebugarchiveviewer"_s);
     KAboutData::setApplicationData(aboutData);
 
     QCommandLineParser parser;

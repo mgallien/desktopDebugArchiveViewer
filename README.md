@@ -43,6 +43,20 @@ build/bin/desktopdebugarchiveviewer [folder]
 
 Without a folder argument, use the "Open Folder…" action.
 
+## Flatpak
+
+Each change on `main` produces a Flatpak bundle, available as artifact of the "Linux Flatpak Package" workflow run. It uses the KDE 6.12 runtime from flathub-beta. Install it with:
+
+```sh
+flatpak install --user com.nextcloud.desktopdebugarchiveviewer.flatpak
+```
+
+The sandbox only gets access to the folder chosen with "Open Folder…". To pass a folder on the command line, grant access to it:
+
+```sh
+flatpak run --filesystem=/path/to/folder:ro com.nextcloud.desktopdebugarchiveviewer /path/to/folder
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

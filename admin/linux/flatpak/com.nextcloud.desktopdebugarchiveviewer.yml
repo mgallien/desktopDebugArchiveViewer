@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2025 Nextcloud GmbH and Nextcloud contributors
+# SPDX-FileCopyrightText: 2017 Nextcloud Flathub contributors
+# SPDX-License-Identifier: BSD-2-Clause
+
+app-id: com.nextcloud.desktopdebugarchiveviewer
+
+runtime: org.kde.Platform
+runtime-version: '6.12-beta'
+sdk: org.kde.Sdk
+
+command: desktopdebugarchiveviewer
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+
+modules:
+
+  - name: desktopdebugarchiveviewer
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+    sources:
+      - type: dir
+        path: "../../.."
