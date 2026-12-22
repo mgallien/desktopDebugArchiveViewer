@@ -7,6 +7,7 @@
 #include "testlogs.h"
 
 #include <KLocalizedString>
+#include <KZip>
 
 #include <QTemporaryDir>
 #include <QTest>
@@ -115,6 +116,34 @@ private Q_SLOTS:
         QVERIFY(model.categories().isEmpty());
         QVERIFY(model.syncResults().isEmpty());
         QVERIFY(!model.mentions(0, u"report.odt"_s));
+    }
+
+    void listsLogFilesOfAnArchive()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath(u"archive.zip"_s);
+        KZip archive(path);
+        QVERIFY(archive.open(QIODevice::WriteOnly));
+        QVERIFY(archive.addLocalDirectory(_dir.filePath(u"logs"_s), u"logs"_s));
+        QVERIFY(archive.close());
+
+        LogFileListModel model;
+        scan(model, path);
+
+        QCOMPARE(column(model, LogFileListModel::RelativePathRole),
+                 QVariantList({u"logs/20261211_0900_nextcloud.log.1.gz"_s, u"logs/20261211_1000_nextcloud.log.0"_s, u"logs/sub/empty.log"_s}));
+        QCOMPARE(column(model, LogFileListModel::MaxSeverityRole), QVariantList({Severity::Critical, Severity::Warning, Severity::None}));
+    }
+
+    void brokenArchiveHasNoFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(TestLogs::write(dir.path(), u"archive.zip"_s, "not a zip"));
+
+        LogFileListModel model;
+        scan(model, dir.filePath(u"archive.zip"_s));
+
+        QCOMPARE(model.rowCount(), 0);
     }
 
 private:
