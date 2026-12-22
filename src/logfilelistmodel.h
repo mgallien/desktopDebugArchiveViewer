@@ -11,11 +11,14 @@
 #include <QBitArray>
 #include <QElapsedTimer>
 #include <QFutureWatcher>
+#include <QTemporaryDir>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
+#include <optional>
+
 /**
- * Lists the log files found below a folder, typically an extracted debug archive.
+ * Lists the log files found below a folder or in a zipped debug archive.
  *
  * Rows appear as soon as the folder is listed. The severity, category, sync result and
  * mentioned names data are filled in while the files are scanned in the background. The roles give the same
@@ -83,10 +86,12 @@ private:
         QString syncResult;
     };
 
+    [[nodiscard]] QString logFolder();
     void onFileScanned(int row);
     void onScanFinished();
 
     QUrl _rootFolder;
+    std::optional<QTemporaryDir> _extractedArchive;
     QList<LogFile> _files;
     QStringList _categories;
     QStringList _syncResults;

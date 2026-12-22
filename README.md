@@ -6,7 +6,7 @@
 
 A small tool to analyze a debug archive created by the [Nextcloud desktop client](https://github.com/nextcloud/desktop).
 
-Open the folder where a debug archive was extracted to:
+Open a debug archive (`.zip`), or the folder where it was extracted, to:
 
 - list its log files, with the highest severity found in each of them,
 - show only the files containing lines of a given severity, of a given category, or both on the same line,
@@ -38,10 +38,10 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ## Running
 
 ```sh
-build/bin/desktopdebugarchiveviewer [folder]
+build/bin/desktopdebugarchiveviewer [archive or folder]
 ```
 
-Without a folder argument, use the "Open Folder…" action.
+Without an argument, use the "Open Archive…" or "Open Folder…" action.
 
 ## Flatpak
 
@@ -51,7 +51,7 @@ Each change on `main` produces a Flatpak bundle, available as artifact of the "L
 flatpak install --user com.nextcloud.desktopdebugarchiveviewer.flatpak
 ```
 
-The sandbox only gets access to the folder chosen with "Open Folder…". To pass a folder on the command line, grant access to it:
+The sandbox only gets access to the archive or folder chosen with "Open Archive…" or "Open Folder…". To pass one on the command line, grant access to it, for example for a folder:
 
 ```sh
 flatpak run --filesystem=/path/to/folder:ro com.nextcloud.desktopdebugarchiveviewer /path/to/folder

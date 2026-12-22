@@ -16,12 +16,18 @@ Kirigami.ScrollablePage {
     required property LogFileListModel files
     required property LogFileFilterModel filteredFiles
 
+    signal openArchiveRequested()
     signal openFolderRequested()
     signal fileSelected(string path, string fileName)
 
     title: i18nc("@title", "Log Files")
 
     actions: [
+        Kirigami.Action {
+            icon.name: "document-open"
+            text: i18nc("@action:button", "Open Archive…")
+            onTriggered: page.openArchiveRequested()
+        },
         Kirigami.Action {
             icon.name: "document-open-folder"
             text: i18nc("@action:button", "Open Folder…")
@@ -126,7 +132,7 @@ Kirigami.ScrollablePage {
             visible: fileTable.rows === 0 && !page.files.scanning
             icon.name: "folder-open"
             text: page.files.rootFolder.toString() === ""
-                  ? i18nc("@info:placeholder", "Open the folder where a debug archive was extracted")
+                  ? i18nc("@info:placeholder", "Open a debug archive or the folder where it was extracted")
                   : i18nc("@info:placeholder", "No log file matches")
         }
     }
