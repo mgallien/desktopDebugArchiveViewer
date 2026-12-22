@@ -43,6 +43,13 @@ Kirigami.ApplicationWindow {
         visible: false
     }
 
+    FileDialog {
+        id: archiveDialog
+
+        nameFilters: [i18nc("@item:inlistbox", "Debug archives (*.zip)")]
+        onAccepted: root.rootFolder = selectedFile
+    }
+
     FolderDialog {
         id: folderDialog
 
@@ -53,6 +60,7 @@ Kirigami.ApplicationWindow {
         files: files
         filteredFiles: filteredFiles
 
+        onOpenArchiveRequested: archiveDialog.open()
         onOpenFolderRequested: folderDialog.open()
         onFileSelected: (path, fileName) => root.openFile(path, fileName)
     }

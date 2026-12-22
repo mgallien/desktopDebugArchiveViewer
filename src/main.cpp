@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     aboutData.setupCommandLine(&parser);
-    parser.addPositionalArgument(u"folder"_s, i18nc("@info:shell", "Folder where a debug archive was extracted"));
+    parser.addPositionalArgument(u"path"_s, i18nc("@info:shell", "Debug archive, or folder where it was extracted"));
     parser.process(app);
     aboutData.processCommandLine(&parser);
 
