@@ -7,6 +7,7 @@
 #include "scan_debug.h"
 
 #include <KLocalizedString>
+#include <KZip>
 
 #include <QDir>
 #include <QDirIterator>
@@ -141,7 +142,7 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
     }
     _scanWatcher.cancel();
 
-    const auto root = QDir(_rootFolder.toLocalFile());
+    const auto root = QDir(logFolder());
     if (!root.exists()) {
         qCWarning(lcScan) << "folder does not exist" << root.path();
     }
@@ -180,6 +181,20 @@ void LogFileListModel::setRootFolder(const QUrl &rootFolder)
         _scanning = true;
         Q_EMIT scanningChanged();
     }
+}
+
+QString LogFileListModel::logFolder()
+{
+    const auto path = _rootFolder.toLocalFile();
+    if (!QFileInfo(path).isFile()) {
+        return path;
+    }
+    _extractedArchive.emplace();
+    KZip archive(path);
+    if (!archive.open(QIODevice::ReadOnly) || !archive.directory()->copyTo(_extractedArchive->path())) {
+        qCWarning(lcScan) << "cannot extract" << path << archive.errorString();
+    }
+    return _extractedArchive->path();
 }
 
 bool LogFileListModel::scanning() const
