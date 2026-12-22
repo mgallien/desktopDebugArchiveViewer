@@ -3,6 +3,7 @@
 
 pragma ComponentBehavior: Bound
 
+import QtQml.Models
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -15,10 +16,15 @@ Kirigami.ScrollablePage {
 
     required property LogFileListModel files
     required property LogFileFilterModel filteredFiles
+    readonly property string currentPath: currentFileData(LogFileListModel.AbsolutePathRole)
+    readonly property string currentFileName: currentFileData(LogFileListModel.FileNameRole)
 
     signal openArchiveRequested()
     signal openFolderRequested()
-    signal fileSelected(string path, string fileName)
+
+    function currentFileData(role: int): string {
+        return fileTable.currentRow < 0 ? "" : filteredFiles.data(fileTable.index(fileTable.currentRow, 0), role);
+    }
 
     title: i18nc("@title", "Log Files")
 
@@ -90,6 +96,7 @@ Kirigami.ScrollablePage {
         id: fileTable
 
         model: page.filteredFiles
+        selectionModel: ItemSelectionModel {}
         clip: true
         resizableColumns: true
         columnWidthProvider: column => Math.max(fileTableHeader.implicitColumnWidth(column), implicitColumnWidth(column))
@@ -111,17 +118,13 @@ Kirigami.ScrollablePage {
 
                     contentItem: SeverityLabel {
                         severity: severityCell.model.maxSeverity
+                        highlighted: severityCell.highlighted
                     }
-                    onClicked: page.fileSelected(severityCell.model.absolutePath, severityCell.model.fileName)
                 }
             }
 
             DelegateChoice {
-                LogFileDelegate {
-                    id: cell
-
-                    onClicked: page.fileSelected(cell.model.absolutePath, cell.model.fileName)
-                }
+                LogFileDelegate {}
             }
         }
 

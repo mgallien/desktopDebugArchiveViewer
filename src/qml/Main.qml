@@ -11,16 +11,18 @@ Kirigami.ApplicationWindow {
 
     property url rootFolder
 
-    function openFile(path: string, fileName: string) {
+    function showCurrentFile() {
+        if (fileListPage.currentPath === "") {
+            pageStack.pop(fileListPage);
+            return;
+        }
         if (pageStack.depth < 2) {
             pageStack.push(logPage);
         }
-        logPage.title = fileName;
         logPage.document.severityFilter = filteredFiles.severityFilter;
         logPage.document.categoryFilter = filteredFiles.categoryFilter;
         logPage.document.fileNameFilter = filteredFiles.fileNameFilter;
-        logPage.document.path = path;
-        pageStack.currentIndex = 1;
+        logPage.document.path = fileListPage.currentPath;
     }
 
     title: i18nc("@title:window", "Debug Archive Viewer")
@@ -41,6 +43,7 @@ Kirigami.ApplicationWindow {
         id: logPage
 
         visible: false
+        title: fileListPage.currentFileName
     }
 
     FileDialog {
@@ -57,11 +60,13 @@ Kirigami.ApplicationWindow {
     }
 
     pageStack.initialPage: FileListPage {
+        id: fileListPage
+
         files: files
         filteredFiles: filteredFiles
 
         onOpenArchiveRequested: archiveDialog.open()
         onOpenFolderRequested: folderDialog.open()
-        onFileSelected: (path, fileName) => root.openFile(path, fileName)
+        onCurrentPathChanged: root.showCurrentFile()
     }
 }
